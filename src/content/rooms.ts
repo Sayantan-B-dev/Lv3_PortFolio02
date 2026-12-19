@@ -1,5 +1,15 @@
 import type { SpaceId } from "./models";
-import { CERTIFICATIONS, LINKS, PROJECTS, SKILLS } from "./portfolio";
+import {
+  CERTIFICATIONS,
+  HIRING,
+  LANGUAGES,
+  LINKS,
+  PROFILE,
+  PROJECT_TECH_SUMMARY,
+  PROJECTS,
+  SKILLS,
+  STATS,
+} from "./portfolio";
 
 export type ThemedRoomId =
   | "architect"
@@ -266,7 +276,7 @@ export const ROOMS: Record<RoomId, RoomContent> = {
         id: "architect-about",
         label: "About me",
         message:
-          "I build full-stack MERN applications end-to-end: data models, secure authentication, REST APIs, Redis caching, and pixel-level frontends people enjoy using.",
+          "I build full-stack MERN applications end-to-end: data models, secure authentication, REST APIs, Redis caching, and pixel-level frontends people enjoy using. Clean architecture first, practical solutions always.",
         links: [
           { label: "GitHub", href: "https://github.com/Sayantan-B-dev" },
           { label: "LinkedIn", href: "https://www.linkedin.com/in/sayantanbharati/" },
@@ -276,12 +286,15 @@ export const ROOMS: Record<RoomId, RoomContent> = {
         id: "architect-focus",
         label: "What I focus on",
         message:
-          "Scalable REST APIs and clean architecture. Secure session and token auth. Responsive, user-focused product UIs. WebGL and Canvas interactive effects.",
+          "Scalable REST APIs and clean architecture. Secure session and token auth. Responsive, user-focused product UIs. WebGL and Canvas interactive effects. By the numbers: " +
+          STATS.map((stat) => `${stat.value} ${stat.label.toLowerCase()}`).join(", ") +
+          ". " +
+          PROFILE.quote,
       },
       {
         id: "architect-skills",
         label: "Toolkit",
-        message: `Frontend: ${SKILLS.frontend.join(", ")}. Backend: ${SKILLS.backend.join(", ")}. Tools: ${SKILLS.tools.join(", ")}.`,
+        message: `Frontend: ${SKILLS.frontend.join(", ")}. Backend: ${SKILLS.backend.join(", ")}. Tools: ${SKILLS.tools.join(", ")}. Languages: ${LANGUAGES.map((language) => `${language.name} (${language.level.toLowerCase()})`).join(", ")}.`,
       },
     ],
   },
@@ -301,7 +314,7 @@ export const ROOMS: Record<RoomId, RoomContent> = {
     notes: PROJECTS.map((project) => ({
       id: `gallery-${project.name.toLowerCase()}`,
       label: project.name,
-      message: `${project.tagline}. ${project.features.join(" ")}`,
+      message: `${project.tagline}. Tech: ${project.tech.join(", ")}. ${project.features.join(" ")}`,
       links: [
         { label: "Live site", href: project.live },
         { label: "Source", href: project.github },
@@ -527,8 +540,7 @@ export const ROOMS: Record<RoomId, RoomContent> = {
       {
         id: "gateway-hiring",
         label: "Hiring",
-        message:
-          "Available for freelance and full-time Full Stack roles. Stack: MERN, Next.js, TypeScript, Python, PostgreSQL, Redis, WebGL.",
+        message: `${HIRING.map((item) => `${item.label}: ${item.value}`).join(". ")}. Stack: ${PROJECT_TECH_SUMMARY.join(", ")}.`,
       },
     ],
   },
