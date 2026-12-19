@@ -151,7 +151,7 @@ describe("room content", () => {
     const publicDir = resolve(process.cwd(), "public");
 
     expect(CERTIFICATIONS).toHaveLength(8);
-    expect(ROOMS.journey.frames).toHaveLength(6);
+    expect(ROOMS.journey.frames).toHaveLength(CERTIFICATIONS.length);
     for (const cert of CERTIFICATIONS) {
       expect(cert.image.startsWith("/certificates/")).toBe(true);
       expect(existsSync(resolve(publicDir, cert.image.slice(1)))).toBe(true);
@@ -185,7 +185,7 @@ describe("room content", () => {
     expect(ROOMS.core.notes).toHaveLength(3);
     expect(ROOMS.journey.notes).toHaveLength(3);
     expect(ROOMS.playground.notes).toHaveLength(3);
-    expect(ROOMS.gateway.notes).toHaveLength(3);
+    expect(ROOMS.gateway.notes).toHaveLength(4);
   });
 
   it("chooses a readable wall-copy colour per room", () => {

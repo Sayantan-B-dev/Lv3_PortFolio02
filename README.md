@@ -6,7 +6,7 @@ The project is frontend-only, statically prerenderable, and built with Next.js 1
 
 ## The experience
 
-The visitor starts in a Home room with seven doors: one that recentres the view and six that lead to the portfolio. Every themed room has one door that asks whether to go home or continue to the next room, so the loop is explicit:
+The visitor starts in a Home room with six numbered doors, one for each themed room. Every themed room has one door that leads to the next room, and the gateway door returns to Home, so the loop is explicit:
 
 ```text
 Home -> Architect -> Gallery -> Core -> Journey -> Playground -> Gateway -> Home
@@ -14,13 +14,13 @@ Home -> Architect -> Gallery -> Core -> Journey -> Playground -> Gateway -> Home
 
 | Room | Purpose | Content |
 | --- | --- | --- |
-| `home` | Hub | Seven doors, wandering cats, one note |
+| `home` | Hub | Six doors, wandering cats, one note |
 | `architect` | About and skills | Intro notes, focus, toolkit, looping clips |
 | `gallery` | Projects | BlueEye, LnkZoo and Re-Docs plaques with live/source links |
 | `core` | Technical range | MERN, Next.js, Python, databases and WebGL |
-| `journey` | Background | Experience, education and six certificate frames |
+| `journey` | Background | Experience, education and eight certificate frames |
 | `playground` | Experiments | Floating cats, space cinema, looping clips, notes |
-| `gateway` | Contact | Email, GitHub, LinkedIn, Fiverr and hiring notes |
+| `gateway` | Contact | Email, GitHub, LinkedIn, résumé frames and contact, hiring and FAQ notes |
 
 Rooms are arranged on one cylinder. The door sits at angle `0` (the front wall), the title and content sit at `π` (the back wall), and the visitor spawns between the centre and the front door facing the content. Furniture positions and collision footprints live in `src/content/layout.ts`.
 

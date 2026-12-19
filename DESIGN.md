@@ -243,16 +243,15 @@ The first milestone is a single-route Next.js app. The page is server-rendered; 
 src/app/page.tsx                  server component, hidden page heading, static shell
   +- src/scene/SceneRoot.tsx      "use client"; WebGL check, Canvas, active room, door choice
        +- src/rooms/              HomeRoom / ArchitectRoom / GalleryRoom / CoreRoom /
-       ¦                          JourneyRoom / PlaygroundRoom / GatewayRoom
-       ¦    +- RoomStage         shared title, intro, circular frame arc, and doors
-       ¦         +- RoomShell     cylinder wall, floor, ceiling, openings, space backdrop
-       ¦         +- WallText      local canvas texture, no remote font
-       ¦         +- PictureFrame  image/clip, text plaque, hover or aimed caption, links
-       ¦         +- SpaceTheater  Playground button, space screen, picture-driven lights
-       ¦         +- Door          procedural door, destination label, hinge swing
+       ï¿½                          JourneyRoom / PlaygroundRoom / GatewayRoom
+       ï¿½    +- RoomStage         shared title, intro, circular frame arc, and doors
+       ï¿½         +- RoomShell     cylinder wall, floor, ceiling, openings, space backdrop
+       ï¿½         +- WallText      local canvas texture, no remote font
+       ï¿½         +- PictureFrame  image/clip, text plaque, hover or aimed caption, links
+       ï¿½         +- SpaceTheater  Playground button, space screen, picture-driven lights
+       ï¿½         +- Door          procedural door, destination label, hinge swing
        +- src/scene/assets.ts     scoped index, per-room readiness, texture cap, caches
        +- IntroOverlay            HTML intro and real asset progress until the scene is warm
-       +- DoorChoice              Home / Next / Stay prompt for a themed door
        +- OptionsDialog           Esc menu: profile, settings, controls, music
        +- PauseOverlay            paused prompt: blurred room, click to interact, menu shortcut
        +- ProfileCard             name, role, location, projects, camera-following model, menu
@@ -262,15 +261,15 @@ src/content/rooms.ts              room data and navigation graph
 src/tests/rooms.test.ts           loop, label, content and asset checks
 ```
 
-**Data flow:** `content/rooms.ts` defines `home -> architect -> gallery -> core -> journey -> playground -> gateway -> architect` and each room's content. `SceneRoot` owns the active room. A themed door's `next` room and the gateway wrap come from the same data as the displayed label, so the visible choice and the actual choice cannot drift. Home doors travel directly; themed doors open the Home / Next prompt.
+**Data flow:** `content/rooms.ts` defines `home -> architect -> gallery -> core -> journey -> playground -> gateway -> home` and each room's content. `SceneRoot` owns the active room. A themed door's `next` room and the gateway wrap come from the same data as the displayed label, so the visible destination and the actual destination cannot drift. Every door travels directly to its destination.
 
 **Loading and failure:** the server renders the page shell. `SceneRoot` checks WebGL in the browser, preloads `shared` assets plus the landing room through `scene/assets.ts` while the intro reports real progress, compiles shaders, then mounts the Canvas and reveals the room. The remaining rooms warm in the background at low concurrency; a door whose room is still warming waits with that room's progress. If WebGL is missing, the page shows a plain HTML fallback. A failed model or photo costs one prop, never the room. The door is reached in the room itself: click it, or walk close and press `E` once the prompt appears.
 
 **Root music:** `content/music.ts` scans every audio file in `public/music` at build/start time and sorts it alphabetically; the page passes that playlist to the scene. `scene/assets.ts` caches a blob URL for each downloaded track, and `scene/useMusic.ts` asks it for only the next two tracks while one plays, so the intro never waits for music and the first track streams in on demand. `scene/useSfx.ts` owns the looping oiia track, the walking loop, and the pet, book-opening and door effects. The playground screen brings its own audio; the root playlist steps aside while it plays.
 
-**Space cinema:** the Playground carries a red button beside the door. Aiming at it and clicking (or tapping it) starts `public/vid/oiiaoiia.mp4` on a screen hanging past the balcony glass, looping with its own audio track; the same button pauses it. The element and its `VideoTexture` are built on the first press with `preload="none"`, so pressing the button — not the intro — pays for the file. One point light samples the playing frame for colour and brightness, so the room reads as a cinema in space.
+**Space cinema:** the Playground carries a red button beside the door. Aiming at it and clicking (or tapping it) starts `public/vid/oiiaoiia.mp4` on a screen hanging past the balcony glass, looping with its own audio track; the same button pauses it. The element and its `VideoTexture` are built on the first press with `preload="none"`, so pressing the button ï¿½ not the intro ï¿½ pays for the file. One point light samples the playing frame for colour and brightness, so the room reads as a cinema in space.
 
-**Touch controls:** an upright phone gets the rotate panel instead of the room. In landscape, `TouchJoystick` gives a left walk stick and a right look stick, and every interaction is a direct tap on the object: notes, frames, the cinema button and the door. A coarse pointer starts from look sensitivity 1.00× and walk speed 4 m/s. The Home cats change when the crosshair rests on them without a tap, while each cat keeps a two-second cooldown.
+**Touch controls:** an upright phone gets the rotate panel instead of the room. In landscape, `TouchJoystick` gives a left walk stick and a right look stick, and every interaction is a direct tap on the object: notes, frames, the cinema button and the door. A coarse pointer starts from look sensitivity 1.00ï¿½ and walk speed 4 m/s. The Home cats change when the crosshair rests on them without a tap, while each cat keeps a two-second cooldown.
 
 **Content changes:** copy, captions, palettes, text colours, image paths and destinations belong in `rooms.ts`, not in the room geometry. Frame layout lives in `RoomStage`; shared placement and collision belong in `content/layout.ts`. Each frame may carry an `image` path served from `public/`; it enters the shared preload pass and keeps showing its flat placeholder colour if the file is missing. Animated frames ship as short `.mp4` clips and play through a `VideoTexture` on an element parked in the page. Certificate and project frames may carry `href` and open their link through `onOpenLink`.
 

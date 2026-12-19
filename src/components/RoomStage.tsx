@@ -43,10 +43,10 @@ type FrameLayout = {
 function frameLayouts(count: number): FrameLayout[] {
   if (count === 0) return [];
 
-  const six = count >= 6;
-  const step = six ? 0.42 : 0.55;
-  const radius = six ? 3.9 : 3.7;
-  const size: [number, number] = six ? [0.86, 1.04] : [1.25, 1.45];
+  const many = count >= 6;
+  const step = count >= 8 ? 0.38 : many ? 0.42 : 0.55;
+  const radius = many ? 3.9 : 3.7;
+  const size: [number, number] = many ? [0.86, 1.04] : [1.25, 1.45];
   const start = -((count - 1) * step) / 2;
 
   return Array.from({ length: count }, (_, index) => {
@@ -123,6 +123,7 @@ export function RoomStage({
               size={layout.size}
               image={frame.image}
               caption={frame.caption}
+              subcaption={frame.subcaption}
               href={frame.href}
               onOpenLink={onOpenLink}
             />

@@ -9,9 +9,10 @@ import { MODELS } from "@/content/models";
 import { BOOKCASE, ROUND_TABLE } from "@/content/layout";
 
 const NOTE_SPOTS = [
-  { x: ROUND_TABLE.x - 0.3, z: ROUND_TABLE.z - 0.12, yaw: -0.22, paper: "#c7e0d8" },
-  { x: ROUND_TABLE.x, z: ROUND_TABLE.z + 0.12, yaw: 0.04, paper: "#f6e6a8" },
-  { x: ROUND_TABLE.x + 0.3, z: ROUND_TABLE.z - 0.08, yaw: 0.26, paper: "#cfe1ef" },
+  { x: ROUND_TABLE.x - 0.3, z: ROUND_TABLE.z - 0.16, yaw: -0.22, paper: "#c7e0d8" },
+  { x: ROUND_TABLE.x + 0.3, z: ROUND_TABLE.z - 0.16, yaw: 0.26, paper: "#cfe1ef" },
+  { x: ROUND_TABLE.x - 0.3, z: ROUND_TABLE.z + 0.14, yaw: -0.1, paper: "#f6e6a8" },
+  { x: ROUND_TABLE.x + 0.3, z: ROUND_TABLE.z + 0.14, yaw: 0.12, paper: "#f4cfc7" },
 ] as const;
 
 export function GatewayRoom({

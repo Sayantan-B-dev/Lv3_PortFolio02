@@ -1,6 +1,7 @@
 import type { SpaceId } from "./models";
 import {
   CERTIFICATIONS,
+  FAQ,
   HIRING,
   LANGUAGES,
   LINKS,
@@ -204,7 +205,7 @@ function projectFrames(): FrameContent[] {
 }
 
 function certificateFrames(): FrameContent[] {
-  return CERTIFICATIONS.slice(0, 6).map((cert, index) => ({
+  return CERTIFICATIONS.map((cert, index) => ({
     id: `journey-cert-${index + 1}`,
     caption: cert.name,
     subcaption: "Certification",
@@ -231,8 +232,7 @@ export const ROOMS: Record<RoomId, RoomContent> = {
       {
         id: "home-note",
         label: "Six portals",
-        message:
-          "Each numbered portal leads to one room of this portfolio. The map table in every room can take you anywhere.",
+        message: `${PROFILE.tagline} ${PROFILE.hero} Each numbered portal leads to one room of this portfolio. The map table in every room can take you anywhere.`,
       },
     ],
   },
@@ -490,6 +490,7 @@ export const ROOMS: Record<RoomId, RoomContent> = {
         caption: "Email",
         subcaption: "Sayantan Bharati",
         tone: "#c7e0d8",
+        image: LINKS.photo,
         href: "mailto:sayantanbharati611@gmail.com",
       },
       {
@@ -541,6 +542,22 @@ export const ROOMS: Record<RoomId, RoomContent> = {
         id: "gateway-hiring",
         label: "Hiring",
         message: `${HIRING.map((item) => `${item.label}: ${item.value}`).join(". ")}. Stack: ${PROJECT_TECH_SUMMARY.join(", ")}.`,
+        links: [
+          { label: "Fiverr", href: LINKS.fiverr },
+          { label: "Original site", href: LINKS.site },
+        ],
+      },
+      {
+        id: "gateway-faq",
+        label: "Questions, answered",
+        message: FAQ.map(
+          (item) => `${item.question} ${item.answer}`,
+        ).join(" "),
+        links: [
+          { label: "Email", href: `mailto:${PROFILE.email}` },
+          { label: "GitHub", href: LINKS.github },
+          { label: "LinkedIn", href: LINKS.linkedin },
+        ],
       },
     ],
   },

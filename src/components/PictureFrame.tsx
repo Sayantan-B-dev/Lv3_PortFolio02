@@ -38,6 +38,7 @@ type PictureFrameProps = {
   size?: [number, number];
   image?: string;
   caption?: string;
+  subcaption?: string;
   /** Opens this link when the frame is clicked instead of pinning the caption. */
   href?: string;
   onOpenLink?: (href: string) => void;
@@ -285,6 +286,7 @@ export function PictureFrame({
   size = [1.1, 1.35],
   image,
   caption,
+  subcaption,
   href,
   onOpenLink,
   billboard = true,
@@ -408,13 +410,28 @@ export function PictureFrame({
 
         <WallText
           text={caption ?? ""}
-          position={[0, 0, 0.088]}
-          size={[width * 0.92, captionHeight * 0.84]}
+          position={[0, subcaption ? captionHeight * 0.18 : 0, 0.088]}
+          size={[
+            width * 0.92,
+            captionHeight * (subcaption ? 0.5 : 0.84),
+          ]}
           fontSize={72}
           fontWeight={500}
           color="#f6ebdd"
           opacity={showCaption ? 0.96 : 0}
         />
+
+        {subcaption ? (
+          <WallText
+            text={subcaption}
+            position={[0, -captionHeight * 0.24, 0.088]}
+            size={[width * 0.92, captionHeight * 0.32]}
+            fontSize={40}
+            fontWeight={500}
+            color="#f6ebdd"
+            opacity={showCaption ? 0.78 : 0}
+          />
+        ) : null}
       </group>
 
       {/* Invisible hit plane so the whole frame is one hover target. */}

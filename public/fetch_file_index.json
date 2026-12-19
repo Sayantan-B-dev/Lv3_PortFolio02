@@ -1,7 +1,7 @@
 {
   "version": 5,
-  "generatedAt": "2026-10-28T14:10:50.155Z",
-  "totalFiles": 42,
+  "generatedAt": "2026-12-19T17:56:02.519Z",
+  "totalFiles": 44,
   "files": [
     {
       "index": 0,
@@ -368,13 +368,33 @@
       "type": "image",
       "scope": "journey",
       "tier": "both",
+      "url": "/certificates/complete-python-with-dsa.webp",
+      "niceName": "Certificate: Python with DSA",
+      "size": 35662,
+      "sizeLabel": "36 KB"
+    },
+    {
+      "index": 37,
+      "type": "image",
+      "scope": "journey",
+      "tier": "both",
+      "url": "/certificates/100-days-of-code-python.webp",
+      "niceName": "Certificate: 100 Days of Code",
+      "size": 33294,
+      "sizeLabel": "33 KB"
+    },
+    {
+      "index": 38,
+      "type": "image",
+      "scope": "journey",
+      "tier": "both",
       "url": "/certificates/the-complete-full-stack-web-development-bootcamp.webp",
       "niceName": "Certificate: Full-Stack Bootcamp",
       "size": 32952,
       "sizeLabel": "33 KB"
     },
     {
-      "index": 37,
+      "index": 39,
       "type": "image",
       "scope": "journey",
       "tier": "both",
@@ -384,7 +404,7 @@
       "sizeLabel": "32 KB"
     },
     {
-      "index": 38,
+      "index": 40,
       "type": "image",
       "scope": "journey",
       "tier": "both",
@@ -394,7 +414,7 @@
       "sizeLabel": "32 KB"
     },
     {
-      "index": 39,
+      "index": 41,
       "type": "image",
       "scope": "journey",
       "tier": "both",
@@ -404,7 +424,7 @@
       "sizeLabel": "28 KB"
     },
     {
-      "index": 40,
+      "index": 42,
       "type": "image",
       "scope": "journey",
       "tier": "both",
@@ -414,7 +434,7 @@
       "sizeLabel": "27 KB"
     },
     {
-      "index": 41,
+      "index": 43,
       "type": "video",
       "scope": "playground",
       "tier": "both",

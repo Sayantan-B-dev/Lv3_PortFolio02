@@ -39,6 +39,8 @@ export const PROFILE = {
   stack: "MERN · Python",
   email: "sayantanbharati611@gmail.com",
   location: "Kolkata, India",
+  tagline: "Boredom scares me.",
+  hero: "Full Stack Developer crafting production-grade (MERN, Python) products: secure APIs, expressive interfaces, and a few particles.",
   summary:
     "Full Stack Web Developer with experience in the MERN stack and building responsive, user-friendly web applications. Focused on clean, maintainable code, efficient workflows, and practical solutions that make a real difference.",
   quote:
@@ -54,6 +56,7 @@ export const LINKS = {
   fiverrHandle: "Hire me · @sayantan_dev",
   site: "https://sayantanbharati.vercel.app/",
   resume: "/SayantanBharati_Resume_v4_main.pdf",
+  photo: "/profile/me.webp",
 } as const;
 
 export const STATS = [
@@ -286,6 +289,44 @@ export const SOCIALS: readonly SocialLink[] = [
   { label: "GitHub", href: LINKS.github, handle: LINKS.githubHandle },
   { label: "LinkedIn", href: LINKS.linkedin, handle: LINKS.linkedinHandle },
   { label: "Fiverr", href: LINKS.fiverr, handle: LINKS.fiverrHandle },
+];
+
+export const FAQ: readonly { question: string; answer: string }[] = [
+  {
+    question: "Who is Sayantan Bharati?",
+    answer:
+      "Sayantan Bharati is a Full Stack Developer from Kolkata, India. He builds production-ready web applications with the MERN stack, Next.js and TypeScript, covering everything from database design and secure REST APIs to responsive, user-focused interfaces.",
+  },
+  {
+    question: "What services does Sayantan offer?",
+    answer:
+      "Full-stack web development: scalable MERN and Next.js applications, secure session and token authentication, REST API design, Redis caching, PostgreSQL and MongoDB data modeling, plus pixel-level frontends with WebGL and Canvas effects.",
+  },
+  {
+    question: "What is his tech stack?",
+    answer:
+      "Frontend: React, Next.js 16, TypeScript, Tailwind CSS, D3.js and WebGL. Backend: Node.js, Express.js, MongoDB, PostgreSQL, Redis, JWT and NextAuth. Tooling: Git, Vercel, Cloudinary, ImageKit and Razorpay.",
+  },
+  {
+    question: "Is Sayantan available for freelance or full-time work?",
+    answer:
+      "Yes. He is open to both freelance projects and full-time Full Stack Developer roles. Hire him on Fiverr at fiverr.com/sayantan_dev, or send an email and expect a reply within a day.",
+  },
+  {
+    question: "Where is he based, and does he work remotely?",
+    answer:
+      "He is based in Kolkata, India and works remotely with clients worldwide across time zones.",
+  },
+  {
+    question: "What has he shipped so far?",
+    answer:
+      "Production projects include Re-Docs (MERN knowledge platform), BlueEye (artist discovery and booking on Next.js with Redis and WebGL) and LnkZoo (community link discovery with PostgreSQL and Groq AI). He also managed 900+ client projects as a freelance music producer and sound engineer.",
+  },
+  {
+    question: "How fast does he reply to new inquiries?",
+    answer:
+      "Within a day. Use the email button above or connect on GitHub and LinkedIn.",
+  },
 ];
 
 export const PROJECT_TECH_SUMMARY = [

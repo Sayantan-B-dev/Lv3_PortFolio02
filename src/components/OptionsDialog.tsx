@@ -191,6 +191,13 @@ export function OptionsDialog({
               <p className="text-[0.75rem] uppercase tracking-[0.16em] text-[#f6ebdd]/35">
                 {CONTENT.ui.menu.dragAvatar}
               </p>
+              <img
+                src={LINKS.photo}
+                alt={CONTENT.profile.name}
+                loading="lazy"
+                decoding="async"
+                className="aspect-[16/10] w-full max-w-56 rounded-md object-cover object-top"
+              />
               <ProfileFacts className="w-full max-w-56 text-sm leading-5" />
               <a
                 href={LINKS.resume}

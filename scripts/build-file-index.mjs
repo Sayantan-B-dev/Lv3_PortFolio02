@@ -49,6 +49,8 @@ const entries = [
   ["image", "journey", "both", "/certificates/the-complete-full-stack-web-development-bootcamp.webp", "Certificate: Full-Stack Bootcamp"],
   ["image", "journey", "both", "/certificates/master-the-coding-interview.webp", "Certificate: Coding Interview"],
   ["image", "journey", "both", "/certificates/javascript-understanding-the-weird-parts.webp", "Certificate: JavaScript"],
+  ["image", "journey", "both", "/certificates/complete-python-with-dsa.webp", "Certificate: Python with DSA"],
+  ["image", "journey", "both", "/certificates/100-days-of-code-python.webp", "Certificate: 100 Days of Code"],
 
   ["model", "playground", "both", "/models/space5.glb", "Playground backdrop"],
   ["model", "playground", "both", "/models/cat.glb", "Floating cat"],
