@@ -53,6 +53,7 @@ export const LINKS = {
   fiverr: "https://www.fiverr.com/sayantan_dev?public_mode=true",
   fiverrHandle: "Hire me · @sayantan_dev",
   site: "https://sayantanbharati.vercel.app/",
+  resume: "/SayantanBharati_Resume_v4_main.pdf",
 } as const;
 
 export const STATS = [

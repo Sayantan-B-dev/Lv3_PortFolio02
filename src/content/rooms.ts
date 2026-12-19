@@ -1,5 +1,5 @@
 import type { SpaceId } from "./models";
-import { CERTIFICATIONS, PROJECTS, SKILLS } from "./portfolio";
+import { CERTIFICATIONS, LINKS, PROJECTS, SKILLS } from "./portfolio";
 
 export type ThemedRoomId =
   | "architect"
@@ -493,6 +493,13 @@ export const ROOMS: Record<RoomId, RoomContent> = {
         tone: "#c7d0e0",
         href: "https://www.linkedin.com/in/sayantanbharati/",
       },
+      {
+        id: "gateway-resume",
+        caption: "Résumé",
+        subcaption: "Download PDF",
+        tone: "#e8d8c0",
+        href: LINKS.resume,
+      },
     ],
     notes: [
       {
@@ -503,6 +510,7 @@ export const ROOMS: Record<RoomId, RoomContent> = {
         links: [
           { label: "Email", href: "mailto:sayantanbharati611@gmail.com" },
           { label: "Fiverr", href: "https://www.fiverr.com/sayantan_dev?public_mode=true" },
+          { label: "Résumé", href: LINKS.resume },
         ],
       },
       {

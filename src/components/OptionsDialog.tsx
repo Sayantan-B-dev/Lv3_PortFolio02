@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, type ReactNode } from "react";
 import { CONTENT } from "@/content/config";
+import { LINKS } from "@/content/portfolio";
 import type { RoomContent } from "@/content/rooms";
 import type { CameraLook } from "@/scene/PlayerControls";
 import type { QualityLevel } from "@/scene/SceneRoot";
@@ -191,6 +192,13 @@ export function OptionsDialog({
                 {CONTENT.ui.menu.dragAvatar}
               </p>
               <ProfileFacts className="w-full max-w-56 text-sm leading-5" />
+              <a
+                href={LINKS.resume}
+                download
+                className={secondaryButton}
+              >
+                {CONTENT.ui.menu.resume}
+              </a>
             </div>
           </section>
 

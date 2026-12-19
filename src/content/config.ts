@@ -88,6 +88,7 @@ const UI = {
     },
     recentre: "Recentre view",
     reset: "Reset",
+    resume: "Download résumé",
     install: "Install app",
     installHint: "Add the portfolio to your home screen. It opens fullscreen and keeps working offline.",
     installIosHint: "On iPhone or iPad, use Share, then Add to Home Screen.",
