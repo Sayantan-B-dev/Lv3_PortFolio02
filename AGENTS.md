@@ -29,9 +29,9 @@ Before adding a dependency, abstraction, helper layer, or effect, compare the si
 - The seven room modules in `src/rooms/` remain independently editable: `HomeRoom`, `ArchitectRoom`, `GalleryRoom`, `CoreRoom`, `JourneyRoom`, `PlaygroundRoom`, `GatewayRoom`.
 - Reuse common building blocks for room shells, doors, frames and wall text.
 - Keep changeable room content and asset paths in `src/content/`. Content changes must not force geometry or navigation changes.
-- Keep the navigation graph explicit: `home -> architect -> gallery -> core -> journey -> playground -> gateway -> architect`; the themed door asks Home or Next, and the gateway wraps back to architect.
+- Keep the navigation graph explicit: `home -> architect -> gallery -> core -> journey -> playground -> gateway -> home`; the themed door leads to the next room, and the gateway wraps back to home.
 - The door's displayed destination and actual destination must derive from the same data, not duplicated strings.
-- Keep one visible door per room. Home has seven doors; a themed room has one door that offers Home or the next room.
+- Keep one portal per destination. Home has six numbered portals, one per themed room; a themed room has one portal to the next room, and the gateway portal returns to Home.
 - Keep one persistent React Three Fiber `Canvas` inside a client-only boundary. Change the active room within the scene rather than remounting the whole canvas.
 - The profile avatar is the one exception: a tiny second canvas for the rotating model preview, kept outside the room scene so it cannot disturb pointer lock or room pointer events.
 - Never import `three`, R3F, or the scene components into a server component.
@@ -42,9 +42,9 @@ Before adding a dependency, abstraction, helper layer, or effect, compare the si
 - `src/app/page.tsx` is the server entry. It reads the music playlist from `public/music`, renders the static first paint, and mounts the client-only scene.
 - `src/scene/SceneRoot.tsx` owns the WebGL check, the single `Canvas`, the asset gate, shader warmup, active-room state, the door-open plus fade transition, the door choice prompt, the menu and pause state, the in-world door prompt and the fallbacks. It also mounts the root music hook and the effect sounds so they survive room changes.
 - `src/content/rooms.ts` is the single source of truth for room order, titles, copy, palettes, windows, doors, frame content and notes. `src/content/portfolio.ts` holds the resume facts and links; `src/content/profile.ts` applies the public env overrides; `src/content/config.ts` holds site metadata and UI strings; `src/content/layout.ts` holds circular furniture placements and collision boxes.
-- The shell is cylindrical. `src/components/RoomShell.tsx` uses `ROOM_RADIUS = 6`, `ROOM_HEIGHT = 4.5` and `ROOM_SPAWN = [0, 1.7, 2.8]`; angle `0` is the front wall (door) and `π` is the back wall (title and frames). Home is sealed with no windows and no space backdrop.
-- Doors are built from boxes in `src/components/Door.tsx` and positioned by angle. A door's local +Z face turns toward the room centre with `rotation.y = angle + π`.
-- `src/components/RoomStage.tsx` centers the title and intro on the back wall and lays out frames on a shared back arc: three-frame rooms use a wider spread and larger moulding; certificate rooms use a tighter spread.
+- Each room is a floating circular island. `src/components/RoomShell.tsx` uses `ROOM_RADIUS = 6`, `ROOM_HEIGHT = 4.5` and `ROOM_SPAWN = [0, 1.7, 2.8]`; Home renders a cheap procedural starfield, a themed room renders its `space` backdrop model (`space1`..`space6`) with the area inside the island cleared.
+- Portals are built in `src/components/Door.tsx`: a glowing ring with swirling particles that drifts in the air and always faces the visitor. `doorCenter()` places it at `PORTAL_DISTANCE` along the door `angle`; angle `0` is the front and `π` the back.
+- `src/components/RoomStage.tsx` centers the title and intro on the back arc and lays out frames on a shared arc: three-frame rooms use a wider spread and larger moulding; certificate rooms use a tighter spread.
 - `src/components/PictureFrame.tsx` shows an image or looping clip; with no image it acts as a text plaque whose caption is always visible. A frame with `href` opens that link through `onOpenLink`.
 - `src/components/DoorChoice.tsx` is the Home / Next / Stay prompt for a themed door.
 - `src/components/NoteCard.tsx` shows a note and its optional links; `src/components/StickyNote.tsx` is the paper note in the room.
@@ -132,12 +132,13 @@ Never claim a test, build or browser check ran unless it actually ran.
 
 ## 9. Git and commit policy
 
-Do not create commits unless the user or the repository workflow explicitly asks. When commits are requested:
+Always commit completed work unless the user says not to. Rules for every commit:
 
 - One commit per completed feature or coherent topic.
 - Do not commit broken or failing work.
-- Use a short, plain message; no emojis, AI tags, co-author tags or marketing language.
-- Never include secrets, local env files, build output, caches or machine-specific files.
+- The commit message is the header only: one short, plain line. Never add a footer, body or trailer lines.
+- No emojis, AI tags, co-author tags, watermarks, email addresses or marketing language.
+- Stage only the intended files. Never include secrets, local env files, build output, caches or machine-specific files.
 - Do not rewrite or amend existing commits unless explicitly asked.
 
 ## 10. Safe tool and dependency use
