@@ -1,195 +1,35 @@
-﻿"use client";
+"use client";
 
-import { Canvas, useFrame } from "@react-three/fiber";
-import {
-  Component,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-  type PointerEvent as ReactPointerEvent,
-  type ReactNode,
-} from "react";
-import { Box3, MathUtils, Vector3, type Group } from "three";
-import { getMergedModel } from "@/scene/assets";
+import { useEffect, useState } from "react";
 import { CONTENT } from "@/content/config";
-import { MODELS } from "@/content/models";
-import type { CameraLook } from "@/scene/RoadControls";
 
-const PLAYER_MODEL = MODELS.player;
-const MAX_TILT = 0.9;
+const PROFILE_PHOTO = "/profile/me.webp";
 
-type AvatarBoundaryProps = {
-  children: ReactNode;
-};
-
-class AvatarBoundary extends Component<AvatarBoundaryProps, { failed: boolean }> {
-  state = { failed: false };
-
-  static getDerivedStateFromError() {
-    return { failed: true };
-  }
-
-  render() {
-    return this.state.failed ? <AvatarFallback /> : this.props.children;
-  }
-}
-
-function AvatarFallback() {
-  return (
-    <mesh>
-      <octahedronGeometry args={[0.55, 0]} />
-      <meshStandardMaterial color="#ffffff" roughness={0.6} metalness={0.1} />
-    </mesh>
-  );
-}
-
-type AvatarDrag = { yaw: number; pitch: number };
-
-function AvatarModel({
-  lookRef,
-  dragRef,
-}: {
-  lookRef: { current: CameraLook };
-  dragRef: { current: AvatarDrag };
-}) {
-  const group = useRef<Group>(null);
-  const reduceMotion = useRef(false);
-
-  // The merged template is shared, so both previews reuse its geometry.
-  const model = useMemo(() => getMergedModel(PLAYER_MODEL), []);
-
-  useEffect(() => {
-    reduceMotion.current = window.matchMedia(
-      "(prefers-reduced-motion: reduce)",
-    ).matches;
-  }, []);
-
-  // Normalise the model once so any exported scale fits the preview.
-  const fit = useMemo(() => {
-    if (!model) return null;
-
-    const box = new Box3().setFromObject(model);
-    const size = box.getSize(new Vector3());
-    const center = box.getCenter(new Vector3());
-    const largest = Math.max(size.x, size.y, size.z) || 1;
-    return { scale: 0.95 / largest, center };
-  }, [model]);
-
-  useFrame(({ clock }) => {
-    const avatar = group.current;
-    if (!avatar) return;
-
-    // The preview turns with the player: yaw follows the view, pitch tips the
-    // model, and a slow idle spin still shows every side of it.
-    const spin = reduceMotion.current ? 0 : clock.elapsedTime * 0.4;
-    const look = lookRef.current;
-    const drag = dragRef.current;
-
-    avatar.rotation.y = look.yaw + drag.yaw + spin;
-    avatar.rotation.x =
-      MathUtils.clamp(look.pitch, -MAX_TILT, MAX_TILT) * 0.45 + drag.pitch;
-  });
-
-  // HMR re-evaluates assets.ts mid-scene, so the cache can be empty. The
-  // boundary below turns that into the placeholder gem instead of a crash.
-  if (!model || !fit) return null;
-
-  return (
-    <group ref={group}>
-      <group
-        scale={fit.scale}
-        position={[
-          -fit.center.x * fit.scale,
-          -fit.center.y * fit.scale,
-          -fit.center.z * fit.scale,
-        ]}
-      >
-        <primitive object={model} dispose={null} />
-      </group>
-    </group>
-  );
-}
-
-type ProfileAvatarProps = {
-  lookRef: { current: CameraLook };
-  /** Defers the model on first paint; the menu asks for it at once. */
-  delayMs?: number;
-  /** Lets the menu visitor drag the model instead of only watching it spin. */
-  interactive?: boolean;
-};
-
-export function ProfileAvatar({
-  lookRef,
-  delayMs = 0,
-  interactive = false,
-}: ProfileAvatarProps) {
+/**
+ * The profile picture. It replaces the old rotating 3D preview, so the card
+ * and the menu show the same portrait and load nothing extra for WebGL.
+ */
+export function ProfileAvatar({ delayMs = 0 }: { delayMs?: number }) {
   const [ready, setReady] = useState(delayMs === 0);
-  const dragRef = useRef<AvatarDrag>({ yaw: 0, pitch: 0 });
-  const dragPointer = useRef<{ id: number; x: number; y: number } | null>(null);
 
   useEffect(() => {
     if (ready) return;
-
     const timer = setTimeout(() => setReady(true), delayMs);
     return () => clearTimeout(timer);
   }, [delayMs, ready]);
 
-  const handlePointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
-    if (!interactive) return;
-    dragPointer.current = {
-      id: event.pointerId,
-      x: event.clientX,
-      y: event.clientY,
-    };
-    event.currentTarget.setPointerCapture(event.pointerId);
-  };
-
-  const handlePointerMove = (event: ReactPointerEvent<HTMLDivElement>) => {
-    const tracked = dragPointer.current;
-    if (!tracked || tracked.id !== event.pointerId) return;
-
-    dragRef.current.yaw -= (event.clientX - tracked.x) * 0.012;
-    dragRef.current.pitch = MathUtils.clamp(
-      dragRef.current.pitch - (event.clientY - tracked.y) * 0.008,
-      -0.8,
-      0.8,
-    );
-    tracked.x = event.clientX;
-    tracked.y = event.clientY;
-  };
-
-  const handlePointerUp = (event: ReactPointerEvent<HTMLDivElement>) => {
-    if (dragPointer.current?.id === event.pointerId) dragPointer.current = null;
-  };
+  if (!ready) {
+    return <div className="h-full w-full animate-pulse bg-neutral-800" />;
+  }
 
   return (
-    <div
-      className={`h-full w-full grayscale ${interactive ? "cursor-grab touch-none active:cursor-grabbing" : ""
-        }`}
-      onPointerDown={handlePointerDown}
-      onPointerMove={handlePointerMove}
-      onPointerUp={handlePointerUp}
-      onPointerCancel={handlePointerUp}
-    >
-      {ready ? (
-        <Canvas
-          dpr={[0.5, 0.75]}
-          camera={{ position: [0, 0.05, 2.3], fov: 30 }}
-          gl={{ alpha: true, antialias: false, powerPreference: "low-power" }}
-          style={{ background: "transparent" }}
-        >
-          <ambientLight intensity={0.85} />
-          <directionalLight position={[2, 3, 2]} intensity={1.5} />
-          <pointLight position={[-2, 1, -1]} intensity={0.8} color="#ffffff" />
-          <AvatarBoundary>
-            <AvatarModel lookRef={lookRef} dragRef={dragRef} />
-          </AvatarBoundary>
-        </Canvas>
-      ) : (
-        <div className="h-full w-full animate-pulse bg-neutral-800" />
-      )}
-    </div>
+    <img
+      src={PROFILE_PHOTO}
+      alt={CONTENT.profile.name}
+      loading="lazy"
+      decoding="async"
+      className="h-full w-full object-cover object-top grayscale"
+    />
   );
 }
 
@@ -236,14 +76,12 @@ export function ProfileFacts({
 }
 
 type ProfileCardProps = {
-  cameraLookRef: { current: CameraLook };
   onOpenOptions: () => void;
-  /** Touch layout: the model alone is the menu button. */
+  /** Touch layout: the avatar alone is the menu button. */
   compact?: boolean;
 };
 
 export function ProfileCard({
-  cameraLookRef,
   onOpenOptions,
   compact = false,
 }: ProfileCardProps) {
@@ -263,7 +101,7 @@ export function ProfileCard({
           className="glass pointer-events-auto flex h-24 w-24 cursor-pointer touch-none items-center justify-center overflow-hidden rounded-lg p-1.5 transition hover:border-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white active:scale-95"
         >
           <div className="h-full w-full overflow-hidden rounded-md bg-black/80">
-            <ProfileAvatar lookRef={cameraLookRef} />
+            <ProfileAvatar />
           </div>
         </div>
       </div>
@@ -275,7 +113,7 @@ export function ProfileCard({
       <div className="glass w-full rounded-lg p-3 sm:p-3.5">
         <div className="flex items-center gap-3 sm:gap-3.5">
           <div className="h-20 w-20 shrink-0 overflow-hidden rounded-md bg-black/80 sm:h-24 sm:w-24 lg:h-28 lg:w-28">
-            <ProfileAvatar lookRef={cameraLookRef} delayMs={1200} />
+            <ProfileAvatar delayMs={1200} />
           </div>
 
           <ProfileFacts

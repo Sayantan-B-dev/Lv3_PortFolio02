@@ -627,7 +627,6 @@ export default function SceneRoot({ musicTracks }: SceneRootProps) {
                     </div>
                     <div className="pointer-events-auto">
                       <ProfileCard
-                        cameraLookRef={cameraLookRef}
                         onOpenOptions={() => setOptionsOpen(true)}
                         compact
                       />
@@ -647,10 +646,7 @@ export default function SceneRoot({ musicTracks }: SceneRootProps) {
                   </div>
 
                   <div className="w-56 shrink-0 sm:w-64 lg:w-80">
-                    <ProfileCard
-                      cameraLookRef={cameraLookRef}
-                      onOpenOptions={() => setOptionsOpen(true)}
-                    />
+                    <ProfileCard onOpenOptions={() => setOptionsOpen(true)} />
                   </div>
                 </div>
               )}
@@ -705,7 +701,6 @@ export default function SceneRoot({ musicTracks }: SceneRootProps) {
               quality={quality}
               sky={sky}
               coarsePointer={coarsePointer}
-              cameraLookRef={cameraLookRef}
               musicTitle={music.track.title}
               musicPlaying={music.playing}
               musicMuted={music.muted}

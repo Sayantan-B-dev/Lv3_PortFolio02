@@ -5,7 +5,6 @@ import { CONTENT } from "@/content/config";
 import { LINKS } from "@/content/portfolio";
 import type { RoomContent } from "@/content/rooms";
 import type { SpaceId } from "@/content/models";
-import type { CameraLook } from "@/scene/RoadControls";
 import type { QualityLevel } from "@/scene/SceneRoot";
 import { MouseIcon } from "./ClickHint";
 import { InstallApp } from "./InstallApp";
@@ -21,7 +20,6 @@ type OptionsDialogProps = {
   quality: QualityLevel;
   sky: SpaceId;
   coarsePointer: boolean;
-  cameraLookRef: { current: CameraLook };
   musicTitle: string;
   musicPlaying: boolean;
   musicMuted: boolean;
@@ -106,7 +104,6 @@ export function OptionsDialog({
   quality,
   sky,
   coarsePointer,
-  cameraLookRef,
   musicTitle,
   musicPlaying,
   musicMuted,
@@ -187,22 +184,12 @@ export function OptionsDialog({
 
             <div className="mt-3 flex flex-col items-center gap-3">
               <div
-                className={`shrink-0 overflow-hidden rounded-md bg-black/80 grayscale ${
+                className={`shrink-0 overflow-hidden rounded-md bg-black/80 ${
                   coarsePointer ? "h-36 w-36" : "h-48 w-48 sm:h-56 sm:w-56"
                 }`}
               >
-                <ProfileAvatar lookRef={cameraLookRef} interactive />
+                <ProfileAvatar />
               </div>
-              <p className="text-[0.75rem] uppercase tracking-[0.16em] text-white/35">
-                {CONTENT.ui.menu.dragAvatar}
-              </p>
-              <img
-                src={LINKS.photo}
-                alt={CONTENT.profile.name}
-                loading="lazy"
-                decoding="async"
-                className="aspect-[16/10] w-full max-w-56 rounded-md object-cover object-top grayscale"
-              />
               <ProfileFacts className="w-full max-w-56 text-sm leading-5" />
               <a
                 href={LINKS.resume}

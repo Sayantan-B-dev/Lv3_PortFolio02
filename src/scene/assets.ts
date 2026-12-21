@@ -43,7 +43,7 @@ export type AssetState = {
 };
 
 export type WorldAssetState = {
-  /** True once the player model and the display font are ready. */
+  /** True once the display font is ready. */
   ready: boolean;
   percent: number;
   completed: number;
@@ -158,8 +158,8 @@ let worldState: WorldAssetState = {
   ready: false,
   percent: 0,
   completed: 0,
-  count: 2,
-  current: "Player model",
+  count: 1,
+  current: "Display font",
   failed: 0,
 };
 
@@ -249,9 +249,9 @@ async function runLimited(tasks: (() => Promise<void>)[], limit: number) {
 }
 
 /**
- * The paper world only needs the player model for the profile preview and the
- * display font for the signs. Everything else is procedural, so the intro
- * waits on these two steps instead of the old room index.
+ * The paper world only needs the display font for the signs. Everything else
+ * is procedural (the profile shows a photo), so the intro waits on one step
+ * instead of the old room index.
  */
 export function preloadWorld(): Promise<void> {
   if (worldPromise) return worldPromise;
@@ -261,8 +261,8 @@ export function preloadWorld(): Promise<void> {
     publishWorld({
       ready: true,
       percent: 100,
-      completed: 2,
-      count: 2,
+      completed: 1,
+      count: 1,
       current: "",
       failed: failedCount,
     });
@@ -272,22 +272,12 @@ export function preloadWorld(): Promise<void> {
 }
 
 async function runWorldPreload() {
-  const url = resolveModelUrl(MODELS.player);
   publishWorld({
-    count: 2,
+    count: 1,
     completed: 0,
     percent: 0,
-    current: "Player model",
+    current: "Display font",
     failed: failedCount,
-  });
-
-  const modelTask = loadModelWithProgress(url, (ratio) => {
-    publishWorld({
-      percent: Math.min(50, Math.round(ratio * 50)),
-      current: "Player model",
-    });
-  }).then(() => {
-    publishWorld({ completed: 1, percent: 50, current: "Display font" });
   });
 
   const fontTask = (
@@ -295,16 +285,16 @@ async function runWorldPreload() {
       ? document.fonts.ready
       : Promise.resolve()
   ).then(() => {
-    publishWorld({ completed: 2, percent: 100, current: "" });
+    publishWorld({ completed: 1, percent: 100, current: "" });
   });
 
-  await Promise.allSettled([modelTask, fontTask]);
+  await fontTask;
 
   publishWorld({
     ready: true,
     percent: 100,
-    completed: 2,
-    count: 2,
+    completed: 1,
+    count: 1,
     current: "",
     failed: failedCount,
   });

@@ -40,9 +40,11 @@ Black-and-white hand-cut paper-art portfolio: endless looping road around a glob
 - [*] Removed side-road branches and waypoints; the road is one clean loop again.
 - [*] Dense colour city: instanced houses, city blocks, towers, trees and bushes fill both roadsides; globe, road, facades, signs and lights recoloured.
 - [*] Sky selector in settings: `space1`..`space6` GLB backdrops loaded through `ensureWorldModel`.
-- [*] `RoadCats`: eight cats wander on the road surface using the cat models.
+- [*] `RoadCats`: 96 cats (54 on low tier) in a crowd around the whole loop; two orange models only (cat-box + limca-cat, black cat removed); random wander plus strong flee from the player, separation pass so cats never overlap; cat-box head/ears/paws moved by a vertex shader, other models use their clips.
+- [*] Road look: plain earth-tone globe, mono asphalt road, no white edge lines, no crosswalks/chevrons.
+- [*] Profile: 3D avatar replaced by `/profile/me.webp` in card and menu; intro no longer waits for `player.glb`.
 - [*] Updated `src/tests/rooms.test.ts` for GIF placeholders / removed `playground.video`.
-- [*] `npx tsc --noEmit` passed; `npm run test` passed (35 tests).
+- [*] `npx tsc --noEmit` passed after the cat/road/profile changes; `npm run test` still has the 3 pre-existing missing-file failures.
 - [ ] Add `src/tests/road.test.ts` coverage for jump/shoot/road math if needed.
 - [ ] Update `DESIGN.md` and AGENTS "Current implementation map".
 - [ ] Manual smoke test in browser; commit when complete (header-only message).
