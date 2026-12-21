@@ -17,7 +17,6 @@ import { IntroOverlay } from "@/components/IntroOverlay";
 import { OptionsDialog } from "@/components/OptionsDialog";
 import { OrientationGate, useTouchPortrait } from "@/components/OrientationGate";
 import { PauseOverlay } from "@/components/PauseOverlay";
-import { GunOverlay } from "@/components/GunOverlay";
 import { ProfileCard } from "@/components/ProfileCard";
 import { RoomMap } from "@/components/RoomMap";
 import { StopPanel } from "@/components/StopPanel";
@@ -192,7 +191,6 @@ export default function SceneRoot({ musicTracks }: SceneRootProps) {
     useState<QualityLevel | null>(null);
   const [recentreKey, setRecentreKey] = useState(0);
   const [mapOpen, setMapOpen] = useState(false);
-  const [shotPulse, setShotPulse] = useState(0);
 
   const travelledRef = useRef(0);
   const mapOpenRef = useRef(false);
@@ -201,7 +199,6 @@ export default function SceneRoot({ musicTracks }: SceneRootProps) {
   const moveInputRef = useRef({ x: 0, z: 0 });
   const lookInputRef = useRef({ x: 0, z: 0 });
   const lockRequestRef = useRef<((force?: boolean) => void) | null>(null);
-  const shootRequestRef = useRef<(() => void) | null>(null);
   const touchActionRef = useRef<{
     jump: () => void;
     crouch: (active: boolean) => void;
@@ -413,10 +410,6 @@ export default function SceneRoot({ musicTracks }: SceneRootProps) {
     lockRequestRef.current?.(true);
   }, []);
 
-  const handleShoot = useCallback(() => {
-    setShotPulse((pulse) => pulse + 1);
-  }, []);
-
   const movementHint = CONTENT.ui.hud.movementFine;
 
   if (portrait) {
@@ -466,7 +459,6 @@ export default function SceneRoot({ musicTracks }: SceneRootProps) {
                   onFocusChange={setFocusedStopId}
                   onStopChange={setActiveStop}
                   onLockChange={handleLockChange}
-                  onShoot={handleShoot}
                   sensitivity={sensitivity}
                   moveSpeed={moveSpeed}
                   recentreKey={recentreKey}
@@ -475,7 +467,6 @@ export default function SceneRoot({ musicTracks }: SceneRootProps) {
                   onWalkChange={setWalkingActive}
                   cameraLookRef={cameraLookRef}
                   lockRequestRef={lockRequestRef}
-                  shootRequestRef={shootRequestRef}
                   touchActionRef={touchActionRef}
                   moveInputRef={moveInputRef}
                   lookInputRef={lookInputRef}
@@ -563,13 +554,6 @@ export default function SceneRoot({ musicTracks }: SceneRootProps) {
                   </button>
                 </div>
               </header>
-
-              <GunOverlay
-                shotPulse={shotPulse}
-                coarsePointer={coarsePointer}
-                disabled={paused}
-                onFire={() => shootRequestRef.current?.()}
-              />
 
               {isLocked || (coarsePointer && !paused) ? (
                 <div

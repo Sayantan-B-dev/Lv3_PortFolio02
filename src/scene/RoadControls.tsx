@@ -2,15 +2,11 @@
 
 import { PerspectiveCamera, PointerLockControls } from "@react-three/drei";
 import { useFrame, useThree } from "@react-three/fiber";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef } from "react";
 import {
-  Group,
   MathUtils,
   Matrix4,
-  MeshBasicMaterial,
   Quaternion,
-  Raycaster,
-  Vector2,
   Vector3,
   type PerspectiveCamera as ThreePerspectiveCamera,
 } from "three";
@@ -42,11 +38,6 @@ const FOCUS_HEIGHT = 3.4;
 const AIM_THRESHOLD = 0.9;
 /** Chrome silently ignores lock requests for ~1s after Esc released the pointer. */
 const LOCK_COOLDOWN_MS = 1300;
-const SPLASH_DURATION = 7;
-const SPLASH_RADIUS = 0.42;
-const SPLASH_DISTANCE = 8;
-const MAX_SPLASHES = 12;
-const CENTER = new Vector2(0, 0);
 
 export type CameraLook = {
   yaw: number;
@@ -74,19 +65,12 @@ function clamp(value: number, min: number, max: number) {
   return Math.min(max, Math.max(min, value));
 }
 
-type Splash = {
-  id: number;
-  position: [number, number, number];
-  quaternion: Quaternion;
-};
-
 type RoadControlsProps = {
   travelledRef: { current: number };
   onEnter: (id: RoomId) => void;
   onFocusChange: (id: RoomId | null) => void;
   onStopChange: (id: RoomId) => void;
   onLockChange: (locked: boolean) => void;
-  onShoot?: () => void;
   sensitivity: number;
   moveSpeed: number;
   recentreKey: number;
@@ -95,7 +79,6 @@ type RoadControlsProps = {
   onWalkChange?: (walking: boolean) => void;
   cameraLookRef: { current: CameraLook };
   lockRequestRef: { current: ((force?: boolean) => void) | null };
-  shootRequestRef: { current: (() => void) | null };
   touchActionRef: {
     current: {
       jump: () => void;
@@ -106,83 +89,12 @@ type RoadControlsProps = {
   lookInputRef: { current: { x: number; z: number } };
 };
 
-function SplashMark({
-  splash,
-  onDone,
-}: {
-  splash: Splash;
-  onDone: (id: number) => void;
-}) {
-  const groupRef = useRef<Group>(null);
-  const materialRef = useRef<MeshBasicMaterial>(null);
-  const startedAt = useRef(performance.now());
-  const finished = useRef(false);
-
-  useFrame(() => {
-    const group = groupRef.current;
-    const material = materialRef.current;
-    if (!group || !material) return;
-
-    const age = (performance.now() - startedAt.current) / 1000;
-    if (age >= SPLASH_DURATION) {
-      if (!finished.current) {
-        finished.current = true;
-        onDone(splash.id);
-      }
-      return;
-    }
-
-    const progress = age / SPLASH_DURATION;
-    material.opacity = 0.9 * (1 - progress);
-    group.scale.setScalar(0.9 + progress * 0.35);
-  });
-
-  return (
-    <group
-      ref={groupRef}
-      position={splash.position}
-      quaternion={splash.quaternion}
-    >
-      <mesh raycast={() => null}>
-        <circleGeometry args={[SPLASH_RADIUS, 20]} />
-        <meshBasicMaterial
-          ref={materialRef}
-          color="#0a0a0a"
-          transparent
-          opacity={0.9}
-          depthWrite={false}
-          toneMapped={false}
-        />
-      </mesh>
-      {[
-        [0.42, 0.22, 0.12],
-        [-0.38, 0.3, 0.1],
-        [0.2, -0.4, 0.13],
-        [-0.28, -0.32, 0.08],
-        [0.52, -0.18, 0.07],
-      ].map(([x, y, r], index) => (
-        <mesh key={index} position={[x, y, 0.001]} raycast={() => null}>
-          <circleGeometry args={[r, 12]} />
-          <meshBasicMaterial
-            color="#0a0a0a"
-            transparent
-            opacity={0.9}
-            depthWrite={false}
-            toneMapped={false}
-          />
-        </mesh>
-      ))}
-    </group>
-  );
-}
-
 export function RoadControls({
   travelledRef,
   onEnter,
   onFocusChange,
   onStopChange,
   onLockChange,
-  onShoot,
   sensitivity,
   moveSpeed,
   recentreKey,
@@ -191,13 +103,11 @@ export function RoadControls({
   onWalkChange,
   cameraLookRef,
   lockRequestRef,
-  shootRequestRef,
   touchActionRef,
   moveInputRef,
   lookInputRef,
 }: RoadControlsProps) {
   const gl = useThree((state) => state.gl);
-  const scene = useThree((state) => state.scene);
   const cameraRef = useRef<ThreePerspectiveCamera>(null);
   const controlsRef = useRef<PointerLockControlsImpl>(null);
   const keysRef = useRef<Record<string, boolean>>({});
@@ -213,8 +123,6 @@ export function RoadControls({
   const verticalOffsetRef = useRef(0);
   const verticalVelocityRef = useRef(0);
   const eyeHeightRef = useRef(EYE_HEIGHT);
-  const splashIdRef = useRef(0);
-  const [splashes, setSplashes] = useState<Splash[]>([]);
 
   const supportsPointerLock = useMemo(
     () =>
@@ -234,8 +142,6 @@ export function RoadControls({
   const rightVec = useMemo(() => new Vector3(), []);
   const upVec = useMemo(() => new Vector3(), []);
   const backVec = useMemo(() => new Vector3(), []);
-  const raycaster = useMemo(() => new Raycaster(), []);
-  const shootForward = useMemo(() => new Vector3(), []);
 
   useEffect(() => {
     pausedRef.current = paused;
@@ -298,45 +204,6 @@ export function RoadControls({
     const stop = focusedStopRef.current;
     if (stop) onEnter(stop);
   }, [onEnter]);
-
-  const removeSplash = useCallback((id: number) => {
-    setSplashes((previous) => previous.filter((splash) => splash.id !== id));
-  }, []);
-
-  const fire = useCallback(() => {
-    onShoot?.();
-    const camera = cameraRef.current;
-    if (!camera) return;
-
-    raycaster.setFromCamera(CENTER, camera);
-    const hits = raycaster.intersectObjects(scene.children, true);
-    const hit = hits.find((item) => item.distance > 0.2 && item.distance < 120);
-    if (typeof hit?.object.userData?.stopId === "string") {
-      onEnter(hit.object.userData.stopId as RoomId);
-      return;
-    }
-
-    camera.getWorldDirection(shootForward);
-    const point = hit
-      ? hit.point.clone().addScaledVector(shootForward, -0.02)
-      : camera.position.clone().addScaledVector(shootForward, SPLASH_DISTANCE);
-    const id = splashIdRef.current++;
-    setSplashes((previous) => [
-      ...previous.slice(-(MAX_SPLASHES - 1)),
-      {
-        id,
-        position: [point.x, point.y, point.z],
-        quaternion: camera.quaternion.clone(),
-      },
-    ]);
-  }, [onEnter, onShoot, raycaster, scene, shootForward]);
-
-  useEffect(() => {
-    shootRequestRef.current = fire;
-    return () => {
-      shootRequestRef.current = null;
-    };
-  }, [fire, shootRequestRef]);
 
   useEffect(() => {
     touchActionRef.current = {
@@ -458,7 +325,8 @@ export function RoadControls({
       if (!onCanvas) return;
 
       if (document.pointerLockElement) {
-        fire();
+        const stop = focusedStopRef.current;
+        if (stop) onEnter(stop);
         return;
       }
 
@@ -467,7 +335,7 @@ export function RoadControls({
 
     window.addEventListener("click", handleClick);
     return () => window.removeEventListener("click", handleClick);
-  }, [fire, gl, requestLock]);
+  }, [gl, onEnter, requestLock]);
 
   useFrame((_, delta) => {
     const camera = cameraRef.current;
@@ -638,10 +506,6 @@ export function RoadControls({
           onUnlock={handleUnlock}
         />
       ) : null}
-
-      {splashes.map((splash) => (
-        <SplashMark key={splash.id} splash={splash} onDone={removeSplash} />
-      ))}
     </>
   );
 }

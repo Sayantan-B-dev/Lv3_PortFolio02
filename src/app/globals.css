@@ -24,37 +24,6 @@
     U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
 }
 
-@keyframes gun-recoil {
-  0% {
-    transform: translate(0, 0) rotate(0deg);
-  }
-  25% {
-    transform: translate(5px, 7px) rotate(-4deg);
-  }
-  100% {
-    transform: translate(0, 0) rotate(0deg);
-  }
-}
-
-@keyframes muzzle-flash {
-  0% {
-    opacity: 0.95;
-    transform: scale(1.25);
-  }
-  100% {
-    opacity: 0;
-    transform: scale(0.6);
-  }
-}
-
-.gun-recoil {
-  animation: gun-recoil 180ms ease-out;
-}
-
-.muzzle-flash {
-  animation: muzzle-flash 150ms ease-out forwards;
-}
-
 :root {
   --background: #dedbd2;
   --foreground: #181818;

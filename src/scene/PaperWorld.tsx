@@ -466,7 +466,7 @@ export function PaperWorld({
       <directionalLight position={[-40, 18, -36]} intensity={0.35} />
 
       <Globe />
-      <PaperProps paused={paused} />
+      <PaperProps />
       <Sun />
       <Clouds paused={paused} />
 

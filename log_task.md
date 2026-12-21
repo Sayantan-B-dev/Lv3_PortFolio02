@@ -31,9 +31,10 @@ Black-and-white hand-cut paper-art portfolio: endless looping road around a glob
 - [*] `OptionsDialog`: removed jump row, added map line, grayscale avatar/photo; `RoomMap` route markers; `ProfileCard` grayscale avatar.
 - [*] `useSfx`: removed unused oiia/cat sound loading.
 - [*] Jump + crouch in `RoadControls` (Space jump, C/Ctrl crouch, vertical velocity/gravity, touch buttons).
-- [*] Gun viewmodel + shooting: raycast clickable stops, otherwise black ink splash that fades slowly; touch fire button.
+- [*] Gun viewmodel + shooting removed on request; click/E opens focused stop again.
 - [*] Environment: grayscale Earth globe texture, asphalt-like road texture.
-- [*] Environment props: trees, city buildings on one half, village houses on the other, animals (sheep/cows/birds), walking NPCs.
+- [*] Environment props: city-only loop with trees, city buildings all around and birds; village houses/animals/NPCs removed.
+- [*] Fixed prop basis handedness so buildings and trees stand square to the ground.
 - [*] Updated `src/tests/rooms.test.ts` for GIF placeholders / removed `playground.video`.
 - [*] `npx tsc --noEmit` passed; `npm run test` passed (35 tests).
 - [ ] Add `src/tests/road.test.ts` coverage for jump/shoot/road math if needed.
