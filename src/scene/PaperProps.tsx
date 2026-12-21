@@ -5,7 +5,6 @@ import { useMemo, useRef } from "react";
 import { Group, Matrix4, Quaternion, Vector3 } from "three";
 import {
   CAMERA_START_ANGLE,
-  GLOBE_RADIUS,
   ROAD_BRANCHES,
   ROAD_LATITUDE,
   ROAD_STOPS,
@@ -20,7 +19,6 @@ const INK = "#181818";
 const PAPER = "#f2efe7";
 const PAPER_DARK = "#d8d4ca";
 const CHARCOAL = "#333331";
-const CAR_COLORS = ["#f2efe7", "#d8d4ca", "#8f8d86", "#5b5954", "#333331"];
 
 function seeded(seed: number) {
   let value = seed >>> 0;
@@ -216,68 +214,6 @@ function CityBuilding({
   );
 }
 
-function ParkedCar({
-  angle,
-  latitude,
-  variant,
-  scale,
-}: {
-  angle: number;
-  latitude: number;
-  variant: number;
-  scale: number;
-}) {
-  const pose = useMemo(() => surfacePose(angle, latitude), [angle, latitude]);
-  const color = CAR_COLORS[variant % CAR_COLORS.length];
-  const van = variant % 4 === 0;
-  const length = van ? 4.8 : 3.9;
-  const bodyHeight = van ? 1.0 : 0.62;
-
-  return (
-    <group
-      position={pose.position}
-      quaternion={pose.quaternion}
-      scale={scale}
-    >
-      <mesh position={[0, 0.35 + bodyHeight / 2, 0]}>
-        <boxGeometry args={[1.8, bodyHeight, length]} />
-        <meshStandardMaterial color={color} roughness={0.9} />
-      </mesh>
-      <mesh position={[0, 0.38 + bodyHeight + (van ? 0.34 : 0.28), van ? -0.35 : -0.12]}>
-        <boxGeometry args={[1.58, van ? 0.62 : 0.52, van ? 2.8 : 1.85]} />
-        <meshBasicMaterial color={CHARCOAL} />
-      </mesh>
-      <mesh position={[0, 0.4 + bodyHeight + (van ? 0.66 : 0.55), van ? -0.35 : -0.12]}>
-        <boxGeometry args={[1.48, 0.12, van ? 2.6 : 1.7]} />
-        <meshBasicMaterial color={color} />
-      </mesh>
-      <mesh position={[0, 0.36 + bodyHeight * 0.55, length / 2 - 0.02]}>
-        <boxGeometry args={[1.4, 0.18, 0.08]} />
-        <meshBasicMaterial color={PAPER} />
-      </mesh>
-      <mesh position={[0, 0.36 + bodyHeight * 0.55, -length / 2 + 0.02]}>
-        <boxGeometry args={[1.4, 0.18, 0.08]} />
-        <meshBasicMaterial color={INK} />
-      </mesh>
-      {[
-        [-0.94, 1.25],
-        [0.94, 1.25],
-        [-0.94, -1.25],
-        [0.94, -1.25],
-      ].map(([x, z], index) => (
-        <mesh
-          key={index}
-          position={[x, 0.34, z]}
-          rotation={[0, 0, Math.PI / 2]}
-        >
-          <cylinderGeometry args={[0.34, 0.34, 0.22, 10]} />
-          <meshBasicMaterial color={INK} />
-        </mesh>
-      ))}
-    </group>
-  );
-}
-
 function RoadMarkings({
   crosswalks,
   chevrons,
@@ -399,7 +335,7 @@ function Bird({
 }
 
 export function PaperProps() {
-  const { trees, bushes, buildings, cars, birds, crosswalks, chevrons, waypoints } =
+  const { trees, bushes, buildings, birds, crosswalks, chevrons, waypoints } =
     useMemo(() => {
       const random = seeded(503);
       const treeList: {
@@ -471,25 +407,6 @@ export function PaperProps() {
         });
       }
 
-      const carList: {
-        angle: number;
-        latitude: number;
-        variant: number;
-        scale: number;
-      }[] = [];
-      for (let index = 0; index < 18; index += 1) {
-        const side: 1 | -1 = index % 2 === 0 ? 1 : -1;
-        const angle = 0.05 + random() * 6.2;
-        if (nearBranch(angle, side, 0.08) || nearStop(angle, 0.065)) continue;
-        carList.push({
-          angle,
-          latitude:
-            ROAD_LATITUDE - (side * (ROAD_WIDTH / 2 - 0.95)) / GLOBE_RADIUS,
-          variant: index,
-          scale: 0.9 + random() * 0.16,
-        });
-      }
-
       const birdList = Array.from({ length: 8 }, (_, index) => ({
         offset: index * 0.52,
         radius: 42 + (index % 4) * 3,
@@ -509,7 +426,6 @@ export function PaperProps() {
         trees: treeList,
         bushes: bushList,
         buildings: buildingList,
-        cars: carList,
         birds: birdList,
         crosswalks: crosswalkList,
         chevrons: chevronList,
@@ -532,9 +448,6 @@ export function PaperProps() {
       ))}
       {buildings.map((building, index) => (
         <CityBuilding key={`building-${index}`} {...building} />
-      ))}
-      {cars.map((car, index) => (
-        <ParkedCar key={`car-${index}`} {...car} />
       ))}
       {birds.map((bird, index) => (
         <Bird key={`bird-${index}`} {...bird} />
