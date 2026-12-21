@@ -33,7 +33,7 @@ import {
 const FULL_COUNT = 96;
 const LOW_COUNT = 54;
 const CAT_HEIGHT = 0.72;
-const HOVER_HEIGHT = 0.16;
+const HOVER_HEIGHT = 0.32;
 /** Beyond this distance a cat just wanders; inside it runs away from the player. */
 const FLEE_RADIUS = 4.2;
 /** Faster than the player's full sprint, so no cat can be caught. */

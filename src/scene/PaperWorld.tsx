@@ -45,7 +45,7 @@ import {
 } from "./paperTextures";
 
 const ROAD_HALF_LAT = ROAD_WIDTH / 2 / GLOBE_RADIUS;
-const ROAD_LIFT = 0.02;
+const ROAD_LIFT = 0.26;
 const ROAD_UV_REPEAT = LOOP_LENGTH / 6;
 const TAP_TOLERANCE = 6;
 const SKY_SIZE = 1500;
