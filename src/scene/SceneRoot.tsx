@@ -52,6 +52,14 @@ const DEFAULT_MOVE_SPEED = 4.2;
 const TOUCH_SENSITIVITY = 1;
 const TOUCH_MOVE_SPEED = 4.5;
 const DEFAULT_FOV = 80;
+const SKY_IDS: readonly SpaceId[] = [
+  "space1",
+  "space2",
+  "space3",
+  "space4",
+  "space5",
+  "space6",
+];
 
 function isCoarsePointer() {
   return (
@@ -339,6 +347,25 @@ export default function SceneRoot({ musicTracks }: SceneRootProps) {
         event.preventDefault();
         if (mapOpenRef.current) closeMap();
         else openMap();
+        return;
+      }
+
+      if (event.key === "y" || event.key === "Y") {
+        if (event.ctrlKey || event.metaKey || event.altKey) return;
+        const target = event.target as HTMLElement | null;
+        if (
+          target &&
+          (target.tagName === "INPUT" ||
+            target.tagName === "TEXTAREA" ||
+            target.isContentEditable)
+        ) {
+          return;
+        }
+        event.preventDefault();
+        setSky((current) => {
+          const choices = SKY_IDS.filter((id) => id !== current);
+          return choices[Math.floor(Math.random() * choices.length)];
+        });
         return;
       }
 

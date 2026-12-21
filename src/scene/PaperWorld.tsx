@@ -414,6 +414,7 @@ function clearPointsInsideGlobe(model: Group) {
 
 function Sky({ sky }: { sky: SpaceId }) {
   const group = useRef<Group>(null);
+  const camera = useThree((state) => state.camera);
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
@@ -440,9 +441,15 @@ function Sky({ sky }: { sky: SpaceId }) {
     return model;
   }, [ready, sky]);
 
+  // The sky is a dome around the visitor, not around the globe: follow the
+  // player so it is always centred above them, and turn only around the
+  // vertical axis so it stays upright.
   useFrame((_, delta) => {
     const backdropGroup = group.current;
     if (!backdropGroup) return;
+    backdropGroup.position.copy(camera.position);
+    backdropGroup.rotation.x = 0;
+    backdropGroup.rotation.z = 0;
     backdropGroup.rotation.y += Math.min(delta, 0.05) * SKY_SPIN_SPEED;
   });
 

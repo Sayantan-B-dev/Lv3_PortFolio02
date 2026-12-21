@@ -37,11 +37,14 @@ type ProfileFactsProps = {
   className?: string;
   /** Stack labels over values in the narrow corner card so nothing truncates. */
   stacked?: boolean;
+  /** Smaller type for the corner card. */
+  compact?: boolean;
 };
 
 export function ProfileFacts({
   className = "",
   stacked = false,
+  compact = false,
 }: ProfileFactsProps) {
   const labels = CONTENT.ui.profileFacts;
   const row = stacked
@@ -56,15 +59,25 @@ export function ProfileFacts({
   ];
 
   return (
-    <dl className={`space-y-1.5 ${className}`}>
+    <dl className={`${compact ? "space-y-0.5" : "space-y-1.5"} ${className}`}>
       {facts.map((fact) => (
         <div key={fact.label} className={row}>
-          <dt className="text-[0.75rem] uppercase tracking-[0.18em] text-white/40">
+          <dt
+            className={`uppercase tracking-[0.18em] text-white/40 ${
+              compact ? "text-[0.55rem]" : "text-[0.75rem]"
+            }`}
+          >
             {fact.label}
           </dt>
           <dd
-            className={`break-words text-sm leading-5 text-white ${
-              fact.script ? "font-script text-lg" : "font-mono"
+            className={`break-words text-white ${
+              compact
+                ? fact.script
+                  ? "font-script text-sm leading-4"
+                  : "font-mono text-[0.68rem] leading-4"
+                : fact.script
+                  ? "font-script text-lg"
+                  : "font-mono text-sm leading-5"
             } ${stacked ? "" : "min-w-0 truncate text-right"}`}
           >
             {fact.value}
@@ -98,7 +111,7 @@ export function ProfileCard({
             event.preventDefault();
             onOpenOptions();
           }}
-          className="glass pointer-events-auto flex h-24 w-24 cursor-pointer touch-none items-center justify-center overflow-hidden rounded-lg p-1.5 transition hover:border-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white active:scale-95"
+          className="glass pointer-events-auto flex h-16 w-16 cursor-pointer touch-none items-center justify-center overflow-hidden rounded-lg p-1 transition hover:border-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white active:scale-95"
         >
           <div className="h-full w-full overflow-hidden rounded-md bg-black/80">
             <ProfileAvatar />
@@ -109,24 +122,21 @@ export function ProfileCard({
   }
 
   return (
-    <div className="flex w-full flex-col items-end gap-2">
-      <div className="glass w-full rounded-lg p-3 sm:p-3.5">
-        <div className="flex items-center gap-3 sm:gap-3.5">
-          <div className="h-20 w-20 shrink-0 overflow-hidden rounded-md bg-black/80 sm:h-24 sm:w-24 lg:h-28 lg:w-28">
+    <div className="flex w-full flex-col items-end gap-1">
+      <div className="glass w-fit rounded-md p-1.5">
+        <div className="flex items-center gap-2">
+          <div className="h-12 w-12 shrink-0 overflow-hidden rounded-sm bg-black/80 sm:h-14 sm:w-14">
             <ProfileAvatar delayMs={1200} />
           </div>
 
-          <ProfileFacts
-            stacked
-            className="min-w-0 flex-1 text-[0.9rem] leading-5"
-          />
+          <ProfileFacts stacked compact className="min-w-0" />
         </div>
       </div>
 
       <button
         type="button"
         onClick={onOpenOptions}
-        className="glass-chip pointer-events-auto inline-flex min-h-11 items-center gap-1.5 rounded-md px-2.5 py-2 text-[0.85rem] font-medium uppercase tracking-[0.14em] text-white/75 transition hover:border-white hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white sm:px-3"
+        className="glass-chip pointer-events-auto inline-flex min-h-8 items-center gap-1 rounded-md px-2 py-1 text-[0.68rem] font-medium uppercase tracking-[0.14em] text-white/75 transition hover:border-white hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
       >
         <span>{CONTENT.ui.profileFacts.menuMobile}</span>
       </button>

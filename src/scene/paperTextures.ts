@@ -111,7 +111,7 @@ export function paperTexture() {
   return texture;
 }
 
-/** The planet: one plain earth tone with paper grain. */
+/** The planet: one plain blue tone with paper grain. */
 export function globeTexture() {
   const cached = cache.get("globe");
   if (cached) return cached;
@@ -119,7 +119,7 @@ export function globeTexture() {
   const width = 512;
   const height = 256;
   const { canvas, context } = createCanvas(width, height);
-  paperFill(context, width, height, "#8a6f52", 23);
+  paperFill(context, width, height, "#3b82b8", 23);
 
   const texture = finish(canvas, true);
   cache.set("globe", texture);
@@ -133,7 +133,7 @@ export function roadTexture() {
 
   const size = 256;
   const { canvas, context } = createCanvas(size, size);
-  paperFill(context, size, size, "#3f3d3a", 41);
+  paperFill(context, size, size, "#6b6b6b", 41);
 
   const random = seeded(53);
 
