@@ -1,0 +1,491 @@
+"use client";
+
+import { useFrame, useThree } from "@react-three/fiber";
+import { useEffect, useMemo, useRef, useState } from "react";
+import {
+  BufferGeometry,
+  DoubleSide,
+  Float32BufferAttribute,
+  Group,
+  MathUtils,
+  Matrix4,
+  MeshBasicMaterial,
+  MeshStandardMaterial,
+  Quaternion,
+  SphereGeometry,
+  Vector3,
+} from "three";
+import {
+  GLOBE_RADIUS,
+  LOOP_LENGTH,
+  ROAD_LATITUDE,
+  ROAD_STOPS,
+  ROAD_WIDTH,
+  STOP_SIDE_OFFSET,
+  stopFacing,
+  stopLatitude,
+  stopSignAnchor,
+  stopSurface,
+  surfaceBasis,
+  type RoadStop,
+} from "@/content/road";
+import type { RoomId } from "@/content/rooms";
+import { PaperProps } from "./PaperProps";
+import {
+  globeTexture,
+  introTexture,
+  paperTexture,
+  posterTexture,
+  roadTexture,
+  signTexture,
+} from "./paperTextures";
+
+const ROAD_HALF_LAT = ROAD_WIDTH / 2 / GLOBE_RADIUS;
+const ROAD_LIFT = 0.02;
+const ROAD_UV_REPEAT = LOOP_LENGTH / 6;
+const TAP_TOLERANCE = 6;
+
+function buildBand(
+  latitude: number,
+  halfLatitude: number,
+  radius: number,
+  repeatU: number,
+  segments = 256,
+) {
+  const positions: number[] = [];
+  const uvs: number[] = [];
+  const indices: number[] = [];
+
+  for (let segment = 0; segment <= segments; segment += 1) {
+    const angle = (segment / segments) * Math.PI * 2;
+    for (let edge = 0; edge <= 1; edge += 1) {
+      const lat = edge === 0 ? latitude + halfLatitude : latitude - halfLatitude;
+      const cosLat = Math.cos(lat);
+      positions.push(
+        radius * cosLat * Math.sin(angle),
+        radius * Math.sin(lat),
+        radius * cosLat * Math.cos(angle),
+      );
+      uvs.push((segment / segments) * repeatU, edge);
+    }
+  }
+
+  for (let segment = 0; segment < segments; segment += 1) {
+    const a = segment * 2;
+    const b = a + 1;
+    const c = a + 2;
+    const d = a + 3;
+    indices.push(a, b, c, b, d, c);
+  }
+
+  const geometry = new BufferGeometry();
+  geometry.setAttribute("position", new Float32BufferAttribute(positions, 3));
+  geometry.setAttribute("uv", new Float32BufferAttribute(uvs, 2));
+  geometry.setIndex(indices);
+  geometry.computeVertexNormals();
+  return geometry;
+}
+
+function Globe() {
+  const sphere = useMemo(
+    () => new SphereGeometry(GLOBE_RADIUS, 128, 96),
+    [],
+  );
+  const road = useMemo(
+    () =>
+      buildBand(
+        ROAD_LATITUDE,
+        ROAD_HALF_LAT,
+        GLOBE_RADIUS + ROAD_LIFT,
+        ROAD_UV_REPEAT,
+      ),
+    [],
+  );
+  const edgeNorth = useMemo(
+    () =>
+      buildBand(
+        ROAD_LATITUDE + ROAD_HALF_LAT,
+        0.006,
+        GLOBE_RADIUS + ROAD_LIFT + 0.008,
+        ROAD_UV_REPEAT,
+      ),
+    [],
+  );
+  const edgeSouth = useMemo(
+    () =>
+      buildBand(
+        ROAD_LATITUDE - ROAD_HALF_LAT,
+        0.006,
+        GLOBE_RADIUS + ROAD_LIFT + 0.008,
+        ROAD_UV_REPEAT,
+      ),
+    [],
+  );
+
+  const globeMaterial = useMemo(() => {
+    const map = globeTexture();
+    map.repeat.set(6, 3);
+    return new MeshStandardMaterial({
+      map,
+      color: "#ffffff",
+      roughness: 1,
+      metalness: 0,
+    });
+  }, []);
+
+  const roadMaterial = useMemo(
+    () =>
+      new MeshStandardMaterial({
+        map: roadTexture(),
+        roughness: 0.98,
+        metalness: 0,
+        side: DoubleSide,
+      }),
+    [],
+  );
+
+  const edgeMaterial = useMemo(
+    () => new MeshBasicMaterial({ color: "#191919", side: DoubleSide }),
+    [],
+  );
+
+  useEffect(
+    () => () => {
+      sphere.dispose();
+      road.dispose();
+      edgeNorth.dispose();
+      edgeSouth.dispose();
+      globeMaterial.dispose();
+      roadMaterial.dispose();
+      edgeMaterial.dispose();
+    },
+    [edgeMaterial, edgeNorth, edgeSouth, globeMaterial, road, roadMaterial, sphere],
+  );
+
+  return (
+    <group>
+      <mesh geometry={sphere} material={globeMaterial} />
+      <mesh geometry={road} material={roadMaterial} />
+      <mesh geometry={edgeNorth} material={edgeMaterial} />
+      <mesh geometry={edgeSouth} material={edgeMaterial} />
+    </group>
+  );
+}
+
+function PaperStop({
+  stop,
+  focused,
+  onOpen,
+}: {
+  stop: RoadStop;
+  focused: boolean;
+  onOpen: (id: RoomId) => void;
+}) {
+  const [hovered, setHovered] = useState(false);
+  const signRef = useRef<Group>(null);
+  const scaleRef = useRef(1);
+  const camera = useThree((state) => state.camera);
+
+  const pose = useMemo(() => {
+    const position = new Vector3(...stopSurface(stop));
+    const latitude = stopLatitude(stop);
+    const { up } = surfaceBasis(stop.angle, latitude);
+    const face = new Vector3(...stopFacing(stop));
+    const upVector = new Vector3(...up);
+    const side = new Vector3().crossVectors(upVector, face).normalize();
+    const quaternion = new Quaternion().setFromRotationMatrix(
+      new Matrix4().makeBasis(side, upVector, face),
+    );
+    const anchor = new Vector3(...stopSignAnchor(stop));
+
+    return { position, quaternion, anchor };
+  }, [stop]);
+
+  const frames = stop.room.frames.slice(0, 3);
+  const spread = frames.length > 1 ? 1.9 : 0;
+  const signMap = useMemo(
+    () => signTexture(stop.number, stop.room.title, stop.room.eyebrow),
+    [stop.number, stop.room.eyebrow, stop.room.title],
+  );
+  const introMap = useMemo(
+    () => introTexture(stop.room.intro),
+    [stop.room.intro],
+  );
+  const posterMaps = useMemo(
+    () =>
+      frames.map((frame, index) =>
+        posterTexture(frame.caption, frame.subcaption ?? frame.caption, index),
+      ),
+    [frames],
+  );
+  const paper = useMemo(() => paperTexture(), []);
+
+  useFrame((_, delta) => {
+    const sign = signRef.current;
+    if (!sign) return;
+
+    sign.quaternion.copy(camera.quaternion);
+    const target = focused ? 1.06 : hovered ? 1.03 : 1;
+    scaleRef.current = MathUtils.damp(
+      scaleRef.current,
+      target,
+      6,
+      Math.min(delta, 0.05),
+    );
+    sign.scale.setScalar(scaleRef.current);
+  });
+
+  useEffect(() => {
+    if (!hovered) return;
+    document.body.style.cursor = "pointer";
+    return () => {
+      document.body.style.cursor = "auto";
+    };
+  }, [hovered]);
+
+  const open = () => onOpen(stop.id);
+
+  return (
+    <>
+      <group position={pose.position} quaternion={pose.quaternion}>
+        <mesh position={[0, 0.12, 0]}>
+          <cylinderGeometry args={[3.15, 3.35, 0.24, 32]} />
+          <meshStandardMaterial map={paper} color="#f4f1ea" roughness={1} />
+        </mesh>
+
+        <mesh position={[0, 0.02, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+          <ringGeometry args={[3.35, 3.55, 48]} />
+          <meshBasicMaterial color="#191919" side={DoubleSide} />
+        </mesh>
+
+        <mesh position={[0, 2.7, -0.92]}>
+          <boxGeometry args={[6.5, 4.9, 0.12]} />
+          <meshBasicMaterial color="#191919" />
+        </mesh>
+        <mesh position={[0, 2.7, -0.82]}>
+          <boxGeometry args={[6.2, 4.6, 0.14]} />
+          <meshStandardMaterial map={paper} color="#ebe7de" roughness={1} />
+        </mesh>
+
+        {frames.map((frame, index) => (
+          <group
+            key={frame.id}
+            position={[
+              (index - (frames.length - 1) / 2) * spread,
+              2.55,
+              0.18,
+            ]}
+          >
+            <mesh position={[0, 0, -0.04]}>
+              <boxGeometry args={[1.68, 2.3, 0.1]} />
+              <meshBasicMaterial color="#191919" />
+            </mesh>
+            <mesh position={[0, 0, 0.03]}>
+              <planeGeometry args={[1.5, 2.1]} />
+              <meshBasicMaterial map={posterMaps[index]} toneMapped={false} />
+            </mesh>
+          </group>
+        ))}
+
+        <mesh position={[0, 0.86, 0.34]}>
+          <planeGeometry args={[5.4, 0.68]} />
+          <meshBasicMaterial map={introMap} toneMapped={false} />
+        </mesh>
+
+        <mesh position={[0, 3.1, -0.6]}>
+          <cylinderGeometry args={[0.055, 0.055, 6.2, 8]} />
+          <meshBasicMaterial color="#191919" />
+        </mesh>
+
+        <mesh
+          position={[0, 2.3, 0.3]}
+          userData={{ stopId: stop.id }}
+          onClick={(event) => {
+            event.stopPropagation();
+            if (event.delta > TAP_TOLERANCE) return;
+            open();
+          }}
+          onPointerOver={(event) => {
+            event.stopPropagation();
+            setHovered(true);
+          }}
+          onPointerOut={() => setHovered(false)}
+        >
+          <boxGeometry args={[7.2, 5.4, 1.6]} />
+          <meshBasicMaterial transparent opacity={0} depthWrite={false} />
+        </mesh>
+      </group>
+
+      <group
+        ref={signRef}
+        position={pose.anchor}
+        onClick={(event) => {
+          event.stopPropagation();
+          if (event.delta > TAP_TOLERANCE) return;
+          open();
+        }}
+        onPointerOver={(event) => {
+          event.stopPropagation();
+          setHovered(true);
+        }}
+        onPointerOut={() => setHovered(false)}
+      >
+        <mesh position={[0, 0, -0.06]} userData={{ stopId: stop.id }}>
+          <planeGeometry args={[5.42, 2.82]} />
+          <meshBasicMaterial color="#191919" />
+        </mesh>
+        <mesh position={[0, 0, 0.02]} userData={{ stopId: stop.id }}>
+          <planeGeometry args={[5.2, 2.6]} />
+          <meshBasicMaterial map={signMap} toneMapped={false} />
+        </mesh>
+        <mesh userData={{ stopId: stop.id }}>
+          <planeGeometry args={[5.6, 3]} />
+          <meshBasicMaterial transparent opacity={0} depthWrite={false} />
+        </mesh>
+      </group>
+    </>
+  );
+}
+
+function Clouds({ paused }: { paused: boolean }) {
+  const group = useRef<Group>(null);
+  const reduceMotion = useRef(false);
+
+  useEffect(() => {
+    reduceMotion.current = window.matchMedia(
+      "(prefers-reduced-motion: reduce)",
+    ).matches;
+  }, []);
+
+  const clouds = useMemo(() => {
+    const list: {
+      position: [number, number, number];
+      rotation: number;
+      scale: number;
+    }[] = [];
+    for (let index = 0; index < 9; index += 1) {
+      const angle = index * 2.399963 + 0.4;
+      const radius = 54 + ((index * 17) % 30);
+      list.push({
+        position: [
+          Math.cos(angle) * radius,
+          22 + ((index * 11) % 18),
+          Math.sin(angle) * radius,
+        ],
+        rotation: angle,
+        scale: 1.6 + ((index * 7) % 10) / 10,
+      });
+    }
+    return list;
+  }, []);
+
+  useFrame((_, delta) => {
+    const cloudGroup = group.current;
+    if (!cloudGroup || paused || reduceMotion.current) return;
+    cloudGroup.rotation.y += Math.min(delta, 0.05) * 0.0035;
+  });
+
+  return (
+    <group ref={group}>
+      {clouds.map((cloud, index) => (
+        <group
+          key={`cloud-${index}`}
+          position={cloud.position}
+          rotation={[0, cloud.rotation, 0]}
+          scale={cloud.scale}
+        >
+          <mesh position={[0, -0.45, 0]} scale={[5, 0.6, 2.4]}>
+            <sphereGeometry args={[1, 16, 10]} />
+            <meshBasicMaterial color="#d8d4ca" />
+          </mesh>
+          <mesh scale={[4, 1.15, 2]}>
+            <sphereGeometry args={[1, 16, 10]} />
+            <meshBasicMaterial color="#f7f5ef" />
+          </mesh>
+          <mesh position={[3.1, 0.12, 0.1]} scale={[3, 0.95, 1.6]}>
+            <sphereGeometry args={[1, 16, 10]} />
+            <meshBasicMaterial color="#f7f5ef" />
+          </mesh>
+          <mesh position={[-3, 0.05, 0.2]} scale={[2.6, 0.85, 1.4]}>
+            <sphereGeometry args={[1, 16, 10]} />
+            <meshBasicMaterial color="#f2efe7" />
+          </mesh>
+        </group>
+      ))}
+    </group>
+  );
+}
+
+function Sun() {
+  const group = useRef<Group>(null);
+  const camera = useThree((state) => state.camera);
+
+  useFrame(() => {
+    group.current?.quaternion.copy(camera.quaternion);
+  });
+
+  return (
+    <group ref={group} position={[78, 58, -42]}>
+      <mesh position={[0, 0, -0.08]}>
+        <circleGeometry args={[8.2, 64]} />
+        <meshBasicMaterial color="#191919" />
+      </mesh>
+      <mesh>
+        <circleGeometry args={[7.8, 64]} />
+        <meshBasicMaterial color="#f8f6f0" />
+      </mesh>
+      <mesh position={[0, 0, 0.02]}>
+        <ringGeometry args={[5.2, 5.5, 64]} />
+        <meshBasicMaterial color="#d8d4ca" side={DoubleSide} />
+      </mesh>
+      <mesh position={[0, 0, 0.03]}>
+        <ringGeometry args={[3.1, 3.3, 64]} />
+        <meshBasicMaterial color="#d8d4ca" side={DoubleSide} />
+      </mesh>
+    </group>
+  );
+}
+
+type PaperWorldProps = {
+  focusedStopId: RoomId | null;
+  onOpenStop: (id: RoomId) => void;
+  paused: boolean;
+};
+
+export function PaperWorld({
+  focusedStopId,
+  onOpenStop,
+  paused,
+}: PaperWorldProps) {
+  return (
+    <>
+      <color attach="background" args={["#dedbd2"]} />
+      <fog attach="fog" args={["#dedbd2", 70, 190]} />
+      <ambientLight intensity={1.2} />
+      <directionalLight position={[36, 64, 28]} intensity={1.35} />
+      <directionalLight position={[-40, 18, -36]} intensity={0.35} />
+
+      <Globe />
+      <PaperProps paused={paused} />
+      <Sun />
+      <Clouds paused={paused} />
+
+      {ROAD_STOPS.map((stop) => (
+        <PaperStop
+          key={stop.id}
+          stop={stop}
+          focused={focusedStopId === stop.id}
+          onOpen={onOpenStop}
+        />
+      ))}
+    </>
+  );
+}
+
+/** Distance from the road centre to a stop's sign, for the focus test. */
+export function stopSignPosition(stop: RoadStop) {
+  return new Vector3(...stopSignAnchor(stop));
+}
+
+/** Exposed for tests and the route map copy. */
+export const STOP_SIDE_DISTANCE = STOP_SIDE_OFFSET;

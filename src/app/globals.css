@@ -24,9 +24,40 @@
     U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
 }
 
+@keyframes gun-recoil {
+  0% {
+    transform: translate(0, 0) rotate(0deg);
+  }
+  25% {
+    transform: translate(5px, 7px) rotate(-4deg);
+  }
+  100% {
+    transform: translate(0, 0) rotate(0deg);
+  }
+}
+
+@keyframes muzzle-flash {
+  0% {
+    opacity: 0.95;
+    transform: scale(1.25);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+}
+
+.gun-recoil {
+  animation: gun-recoil 180ms ease-out;
+}
+
+.muzzle-flash {
+  animation: muzzle-flash 150ms ease-out forwards;
+}
+
 :root {
-  --background: #10101a;
-  --foreground: #f6ebdd;
+  --background: #dedbd2;
+  --foreground: #181818;
 }
 
 /* Installed PWAs draw under the notch and the rounded corners, so the HUD
@@ -125,27 +156,25 @@ body {
   color: var(--foreground);
   font-family: var(--font-sans);
   font-optical-sizing: auto;
-  /* Small shadow keeps light text readable over bright wall areas. */
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.55);
   -webkit-tap-highlight-color: transparent;
 }
 
-/* Frosted surfaces: overlays stay readable while the room shows through. */
+/* Frosted neutral surfaces: overlays stay readable while the paper shows through. */
 .glass {
-  background: rgba(16, 16, 26, 0.42);
-  border: 1px solid rgba(246, 235, 221, 0.14);
-  -webkit-backdrop-filter: blur(26px) saturate(150%);
-  backdrop-filter: blur(26px) saturate(150%);
+  background: rgba(12, 12, 12, 0.58);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  -webkit-backdrop-filter: blur(26px) saturate(120%);
+  backdrop-filter: blur(26px) saturate(120%);
   box-shadow:
-    0 32px 80px -32px rgba(3, 3, 8, 0.95),
+    0 32px 80px -32px rgba(0, 0, 0, 0.9),
     inset 0 1px 0 rgba(255, 255, 255, 0.1);
 }
 
 .glass-chip {
-  background: rgba(16, 16, 26, 0.34);
-  border: 1px solid rgba(246, 235, 221, 0.12);
-  -webkit-backdrop-filter: blur(14px) saturate(140%);
-  backdrop-filter: blur(14px) saturate(140%);
+  background: rgba(12, 12, 12, 0.5);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  -webkit-backdrop-filter: blur(14px) saturate(120%);
+  backdrop-filter: blur(14px) saturate(120%);
 }
 
 /* Live blur over the canvas forces a compositor readback every frame. On the
@@ -159,19 +188,19 @@ body {
 }
 
 [data-quality="low"] .glass {
-  background: rgba(16, 16, 26, 0.78);
+  background: rgba(12, 12, 12, 0.86);
 }
 
 [data-quality="low"] .glass-chip {
-  background: rgba(16, 16, 26, 0.66);
+  background: rgba(12, 12, 12, 0.78);
 }
 
 [data-quality="low"] .backdrop-blur-sm,
 [data-quality="low"] .backdrop-blur-md {
-  background-color: rgba(11, 11, 18, 0.72);
+  background-color: rgba(10, 10, 10, 0.78);
 }
 
 ::selection {
-  background: #c99b52;
-  color: #201a13;
+  background: #181818;
+  color: #f2efe7;
 }

@@ -33,14 +33,14 @@ export function IntroOverlay({
   return (
     <div
       aria-hidden={!visible}
-      className={`pointer-events-none absolute inset-0 z-30 flex flex-col items-center justify-center gap-2.5 overflow-y-auto bg-[#0d0d16] px-4 py-5 text-center transition-opacity duration-500 ease-out motion-reduce:transition-none sm:gap-3 sm:px-6 sm:py-6 ${
+      className={`pointer-events-none absolute inset-0 z-30 flex flex-col items-center justify-center gap-2.5 overflow-y-auto bg-[#dedbd2] px-4 py-5 text-center transition-opacity duration-500 ease-out motion-reduce:transition-none sm:gap-3 sm:px-6 sm:py-6 ${
         visible ? "opacity-100" : "opacity-0"
       }`}
     >
-      <p className="text-[0.625rem] font-semibold uppercase tracking-[0.28em] text-[#c99b52] sm:text-[0.7rem] sm:tracking-[0.34em]">
+      <p className="text-[0.625rem] font-semibold uppercase tracking-[0.28em] text-[#181818]/70 sm:text-[0.7rem] sm:tracking-[0.34em]">
         Please Wait a Moment.
       </p>
-      <p className="max-w-md text-balance font-script text-sm leading-relaxed text-[#f6ebdd]/50 sm:text-base">
+      <p className="max-w-md text-balance font-script text-sm leading-relaxed text-[#181818]/60 sm:text-base">
         {CONTENT.ui.intro.title}
       </p>
 
@@ -58,8 +58,8 @@ export function IntroOverlay({
               key={i}
               className={`h-1.5 rounded-sm transition-colors duration-150 ease-out ${
                 i < filledSegments
-                  ? "bg-[#c99b52]"
-                  : "bg-[#f6ebdd]/15"
+                  ? "bg-[#181818]"
+                  : "bg-[#181818]/15"
               }`}
               style={{
                 flex: 1,
@@ -69,12 +69,12 @@ export function IntroOverlay({
           ))}
         </div>
 
-        <div className="mt-2 flex items-center justify-between gap-4 text-[0.7rem] uppercase tracking-[0.18em] text-[#f6ebdd]/50">
+        <div className="mt-2 flex items-center justify-between gap-4 text-[0.7rem] uppercase tracking-[0.18em] text-[#181818]/60">
           <span>{rounded}%</span>
           <span>{CONTENT.ui.intro.assets(completed, total)}</span>
         </div>
 
-        <p className="mt-1 h-4 truncate text-xs text-[#f6ebdd]/40">
+        <p className="mt-1 h-4 truncate text-xs text-[#181818]/50">
           {current ||
             (rounded >= 100
               ? CONTENT.ui.intro.starting

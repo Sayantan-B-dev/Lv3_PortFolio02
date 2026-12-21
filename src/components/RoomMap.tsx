@@ -3,6 +3,7 @@
 import { useEffect, useRef } from "react";
 import { CONTENT } from "@/content/config";
 import { ROOMS, ROOM_ORDER, type RoomId } from "@/content/rooms";
+import { getStop } from "@/content/road";
 
 type RoomMapProps = {
   current: RoomId;
@@ -24,7 +25,7 @@ export function RoomMap({ current, onSelect, onClose }: RoomMapProps) {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[#07070d]/78 p-4 backdrop-blur-sm"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm"
       onClick={onClose}
     >
       <section
@@ -38,27 +39,28 @@ export function RoomMap({ current, onSelect, onClose }: RoomMapProps) {
       >
         <div className="flex items-start justify-between gap-4">
           <div>
-            <p className="text-[0.62rem] uppercase tracking-[0.32em] text-[#c9b8a6]/80">
+            <p className="text-[0.62rem] uppercase tracking-[0.32em] text-white/80">
               {strings.eyebrow}
             </p>
-            <h2 className="mt-1 text-xl font-bold text-[#f6ebdd] sm:text-2xl">
+            <h2 className="mt-1 text-xl font-bold text-white sm:text-2xl">
               {strings.title}
             </h2>
-            <p className="mt-1 text-xs text-[#c9b8a6]/80">{strings.hint}</p>
+            <p className="mt-1 text-xs text-white/80">{strings.hint}</p>
           </div>
           <button
             type="button"
             onClick={onClose}
             aria-label={strings.close}
-            className="rounded-md border border-[#c9b8a6]/25 px-3 py-2 text-xs text-[#f6ebdd] transition hover:border-[#c9b8a6]/60 hover:bg-white/5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#c9b8a6]"
+            className="rounded-md border border-white/25 px-3 py-2 text-xs text-white transition hover:border-white/60 hover:bg-white/5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
           >
             Esc
           </button>
         </div>
 
         <ol className="mt-5 grid grid-cols-2 gap-2 sm:grid-cols-4">
-          {ROOM_ORDER.map((id, index) => {
+          {ROOM_ORDER.map((id) => {
             const room = ROOMS[id];
+            const stop = getStop(id);
             const active = id === current;
             return (
               <li key={id}>
@@ -66,22 +68,22 @@ export function RoomMap({ current, onSelect, onClose }: RoomMapProps) {
                   type="button"
                   onClick={() => onSelect(id)}
                   aria-current={active ? "location" : undefined}
-                  className={`group flex h-full w-full flex-col items-start gap-1 rounded-md border px-3 py-3 text-left transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#c9b8a6] ${
+                  className={`group flex h-full w-full flex-col items-start gap-1 rounded-md border px-3 py-3 text-left transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white ${
                     active
-                      ? "border-[#e6c8a3]/70 bg-[#e6c8a3]/15"
-                      : "border-[#c9b8a6]/18 bg-black/20 hover:border-[#c9b8a6]/55 hover:bg-white/5"
+                      ? "border-white/70 bg-white/15"
+                      : "border-white/18 bg-black/20 hover:border-white/55 hover:bg-white/5"
                   }`}
                 >
                   <span
-                    className="flex h-6 w-6 items-center justify-center rounded-full border border-[#c9b8a6]/35 text-[0.65rem] font-bold text-[#f6ebdd]"
+                    className="flex h-6 w-6 items-center justify-center rounded-full border border-white/35 text-[0.65rem] font-bold text-white"
                     aria-hidden="true"
                   >
-                    {index + 1}
+                    {String(stop.number).padStart(2, "0")}
                   </span>
-                  <span className="text-sm font-bold leading-tight text-[#f6ebdd]">
+                  <span className="text-sm font-bold leading-tight text-white">
                     {room.title}
                   </span>
-                  <span className="text-[0.65rem] uppercase tracking-[0.16em] text-[#c9b8a6]/75">
+                  <span className="text-[0.65rem] uppercase tracking-[0.16em] text-white/75">
                     {active ? strings.youAreHere : strings.travel}
                   </span>
                 </button>

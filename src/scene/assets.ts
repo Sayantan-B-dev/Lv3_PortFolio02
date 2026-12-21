@@ -13,7 +13,7 @@ import {
   type Object3D,
 } from "three";
 import { ROOM_ORDER, START_ROOM, type RoomId } from "@/content/rooms";
-import { getModelUrlForTier } from "@/content/models";
+import { MODELS, getModelUrlForTier } from "@/content/models";
 import {
   mergeModelByMaterial,
   prepareModel,
@@ -40,6 +40,16 @@ export type AssetState = {
   /** Per-room readiness, so the door can wait for its destination. */
   rooms: Record<RoomId, RoomLoadStatus>;
   roomProgress: Record<RoomId, number>;
+};
+
+export type WorldAssetState = {
+  /** True once the player model and the display font are ready. */
+  ready: boolean;
+  percent: number;
+  completed: number;
+  count: number;
+  current: string;
+  failed: number;
 };
 
 export type FileIndexEntry = {
@@ -144,6 +154,37 @@ let assetState: AssetState = {
 const listeners = new Set<(state: AssetState) => void>();
 let preloadPromise: Promise<void> | null = null;
 
+let worldState: WorldAssetState = {
+  ready: false,
+  percent: 0,
+  completed: 0,
+  count: 2,
+  current: "Player model",
+  failed: 0,
+};
+
+const worldListeners = new Set<(state: WorldAssetState) => void>();
+let worldPromise: Promise<void> | null = null;
+
+export function getWorldAssetState() {
+  return worldState;
+}
+
+export function subscribeWorldAssets(
+  listener: (state: WorldAssetState) => void,
+) {
+  worldListeners.add(listener);
+  listener(worldState);
+  return () => {
+    worldListeners.delete(listener);
+  };
+}
+
+function publishWorld(patch: Partial<WorldAssetState>) {
+  worldState = { ...worldState, ...patch };
+  for (const listener of worldListeners) listener(worldState);
+}
+
 /**
  * Resolve the public folder root at runtime so the JSON index can be fetched
  * from the same origin as the other assets without a hard-coded base path.
@@ -205,6 +246,102 @@ async function runLimited(tasks: (() => Promise<void>)[], limit: number) {
   );
 
   await Promise.all(workers);
+}
+
+/**
+ * The paper world only needs the player model for the profile preview and the
+ * display font for the signs. Everything else is procedural, so the intro
+ * waits on these two steps instead of the old room index.
+ */
+export function preloadWorld(): Promise<void> {
+  if (worldPromise) return worldPromise;
+
+  worldPromise = runWorldPreload().catch((error) => {
+    console.error("World preload failed", error);
+    publishWorld({
+      ready: true,
+      percent: 100,
+      completed: 2,
+      count: 2,
+      current: "",
+      failed: failedCount,
+    });
+  });
+
+  return worldPromise;
+}
+
+async function runWorldPreload() {
+  const url = resolveModelUrl(MODELS.player);
+  publishWorld({
+    count: 2,
+    completed: 0,
+    percent: 0,
+    current: "Player model",
+    failed: failedCount,
+  });
+
+  const modelTask = loadModelWithProgress(url, (ratio) => {
+    publishWorld({
+      percent: Math.min(50, Math.round(ratio * 50)),
+      current: "Player model",
+    });
+  }).then(() => {
+    publishWorld({ completed: 1, percent: 50, current: "Display font" });
+  });
+
+  const fontTask = (
+    typeof document !== "undefined" && document.fonts
+      ? document.fonts.ready
+      : Promise.resolve()
+  ).then(() => {
+    publishWorld({ completed: 2, percent: 100, current: "" });
+  });
+
+  await Promise.allSettled([modelTask, fontTask]);
+
+  publishWorld({
+    ready: true,
+    percent: 100,
+    completed: 2,
+    count: 2,
+    current: "",
+    failed: failedCount,
+  });
+}
+
+function loadModelWithProgress(
+  url: string,
+  onProgress: (ratio: number) => void,
+): Promise<void> {
+  if (modelCache.has(url)) return Promise.resolve();
+
+  return new Promise((resolve) => {
+    getGltfLoader().load(
+      url,
+      (gltf) => {
+        try {
+          optimiseScene(gltf.scene);
+        } catch (error) {
+          console.warn(`Could not optimise ${url}`, error);
+        }
+
+        modelCache.set(url, gltf.scene);
+        animationCache.set(url, gltf.animations ?? []);
+        resolve();
+      },
+      (event) => {
+        if (event.lengthComputable && event.total > 0) {
+          onProgress(Math.min(1, event.loaded / event.total));
+        }
+      },
+      (error) => {
+        failedCount += 1;
+        console.warn(`Could not load ${url}`, error);
+        resolve();
+      },
+    );
+  });
 }
 
 export function preloadAssets(startRoom: RoomId = START_ROOM): Promise<void> {

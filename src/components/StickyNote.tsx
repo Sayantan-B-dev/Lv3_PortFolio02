@@ -175,7 +175,7 @@ export function StickyNote({
           zIndexRange={[10, 0]}
           style={{ pointerEvents: "none" }}
         >
-          <div className="glass-chip whitespace-nowrap rounded-md px-3 py-1.5 text-xs font-medium tracking-wide text-[#f6ebdd]">
+          <div className="glass-chip whitespace-nowrap rounded-md px-3 py-1.5 text-xs font-medium tracking-wide text-white">
             <span className="pointer-coarse:hidden">
               Click to read the note
             </span>

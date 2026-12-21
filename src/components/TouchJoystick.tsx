@@ -108,16 +108,16 @@ export function TouchJoystick({
       onPointerMove={handlePointerMove}
       onPointerUp={handlePointerUp}
       onPointerCancel={handlePointerUp}
-      className={`relative h-[10.8rem] w-[10.8rem] touch-none select-none rounded-full border bg-[#0b0b12]/35 transition-colors ${
-        active && !disabled ? "border-[#c99b52]/70" : "border-[#f6ebdd]/20"
+      className={`relative h-[10.8rem] w-[10.8rem] touch-none select-none rounded-full border bg-black/35 transition-colors ${
+        active && !disabled ? "border-white/70" : "border-white/20"
       }`}
     >
-      <span className="pointer-events-none absolute inset-[0.9rem] rounded-full border border-dashed border-[#f6ebdd]/15" />
+      <span className="pointer-events-none absolute inset-[0.9rem] rounded-full border border-dashed border-white/15" />
 
       <span
         ref={knobRef}
         style={{ transform: KNOB_REST }}
-        className={`pointer-events-none absolute left-1/2 top-1/2 h-[4.2rem] w-[4.2rem] rounded-full bg-[#f6ebdd]/20 ring-1 ring-[#f6ebdd]/35 ${
+        className={`pointer-events-none absolute left-1/2 top-1/2 h-[4.2rem] w-[4.2rem] rounded-full bg-white/20 ring-1 ring-white/35 ${
           active && !disabled
             ? ""
             : "transition-transform duration-150 ease-out"
@@ -126,7 +126,7 @@ export function TouchJoystick({
 
       <span
         aria-hidden
-        className="pointer-events-none absolute left-1/2 top-[0.6rem] h-[0.45rem] w-[0.45rem] -translate-x-1/2 rounded-full bg-[#f6ebdd]/35"
+        className="pointer-events-none absolute left-1/2 top-[0.6rem] h-[0.45rem] w-[0.45rem] -translate-x-1/2 rounded-full bg-white/35"
       />
     </div>
   );

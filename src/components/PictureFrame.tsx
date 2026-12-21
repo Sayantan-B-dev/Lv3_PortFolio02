@@ -401,7 +401,7 @@ export function PictureFrame({
         <mesh position={[0, 0, 0.086]}>
           <planeGeometry args={[width, captionHeight]} />
           <meshBasicMaterial
-            color="#0d0d16"
+            color="#181818"
             transparent
             opacity={showCaption ? 0.7 : 0}
             depthWrite={false}
@@ -417,7 +417,7 @@ export function PictureFrame({
           ]}
           fontSize={72}
           fontWeight={500}
-          color="#f6ebdd"
+          color="#ffffff"
           opacity={showCaption ? 0.96 : 0}
         />
 
@@ -428,7 +428,7 @@ export function PictureFrame({
             size={[width * 0.92, captionHeight * 0.32]}
             fontSize={40}
             fontWeight={500}
-            color="#f6ebdd"
+            color="#ffffff"
             opacity={showCaption ? 0.78 : 0}
           />
         ) : null}

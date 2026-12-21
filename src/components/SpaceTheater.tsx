@@ -112,7 +112,7 @@ export function SpaceTheater({
     canvas: HTMLCanvasElement;
     context: CanvasRenderingContext2D;
   } | null>(null);
-  const accent = useMemo(() => new Color("#f6ebdd"), []);
+  const accent = useMemo(() => new Color("#ffffff"), []);
   const target = useMemo(() => new Color(), []);
   const center = useMemo(() => new Vector3(...PANEL), []);
   const change = useRef(onPlayingChange);
@@ -422,7 +422,7 @@ export function SpaceTheater({
           ref={pillarMatRef}
           map={pillarMap}
           color="#3a3444"
-          emissive="#c99b52"
+          emissive="#ffffff"
           emissiveMap={pillarMap}
           emissiveIntensity={0.4}
           roughness={0.72}
@@ -437,7 +437,7 @@ export function SpaceTheater({
           ref={baseMatRef}
           map={pillarMap}
           color="#3a3444"
-          emissive="#c99b52"
+          emissive="#ffffff"
           emissiveMap={pillarMap}
           emissiveIntensity={0.4}
           roughness={0.65}
@@ -470,7 +470,7 @@ export function SpaceTheater({
         size={[0.26, 0.1]}
         fontSize={64}
         fontWeight={700}
-        color="#f6ebdd"
+        color="#ffffff"
         opacity={0.92}
       />
 
@@ -497,7 +497,7 @@ export function SpaceTheater({
             zIndexRange={[10, 0]}
             style={{ pointerEvents: "none" }}
           >
-            <div className="glass-chip whitespace-nowrap rounded-md px-3 py-1.5 text-xs font-medium tracking-wide text-[#f6ebdd]">
+            <div className="glass-chip whitespace-nowrap rounded-md px-3 py-1.5 text-xs font-medium tracking-wide text-white">
               <span className="pointer-coarse:hidden">{prompt.fine}</span>
               <span className="hidden pointer-coarse:inline">{prompt.coarse}</span>
             </div>
@@ -515,7 +515,7 @@ export function SpaceTheater({
               every light in the room evaluated across its face. */}
           <mesh position={[0, 0, -0.09]}>
             <boxGeometry args={[SCREEN_WIDTH + 0.5, SCREEN_HEIGHT + 0.5, 0.12]} />
-            <meshBasicMaterial color="#0b0b12" />
+            <meshBasicMaterial color="#181818" />
           </mesh>
 
           <mesh>

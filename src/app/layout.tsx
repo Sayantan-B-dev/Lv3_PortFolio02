@@ -18,7 +18,7 @@ export const metadata: Metadata = {
   formatDetection: { telephone: false },
 };
 
-// The room is one full-screen canvas; zooming the page would move its edges
+// The world is one full-screen canvas; zooming the page would move its edges
 // out from under the touch controls.
 export const viewport: Viewport = {
   width: "device-width",
@@ -47,7 +47,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         type="font/woff2"
         crossOrigin="anonymous"
       />
-      <body className="h-full overscroll-none bg-[#10101a] text-[#f6ebdd]">
+      <body className="h-full overscroll-none bg-[#dedbd2] text-[#181818]">
         {children}
       </body>
     </html>

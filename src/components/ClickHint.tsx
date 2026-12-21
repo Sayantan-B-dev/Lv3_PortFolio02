@@ -39,7 +39,7 @@ export function ClickHint({
 }: ClickHintProps) {
   return (
     <div className="pointer-events-none absolute inset-x-0 bottom-5 flex justify-center px-4">
-      <div className="glass-chip flex items-center gap-2 rounded-md px-3 py-1.5 text-[0.66rem] uppercase tracking-[0.18em] text-[#f6ebdd]/75">
+      <div className="glass-chip flex items-center gap-2 rounded-md px-3 py-1.5 text-[0.66rem] uppercase tracking-[0.18em] text-white/75">
         <MouseIcon />
         {label}
       </div>

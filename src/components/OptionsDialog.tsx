@@ -1,10 +1,10 @@
 "use client";
 
-import { useEffect, useRef, type ReactNode } from "react";
+import { useEffect, useRef } from "react";
 import { CONTENT } from "@/content/config";
 import { LINKS } from "@/content/portfolio";
 import type { RoomContent } from "@/content/rooms";
-import type { CameraLook } from "@/scene/PlayerControls";
+import type { CameraLook } from "@/scene/RoadControls";
 import type { QualityLevel } from "@/scene/SceneRoot";
 import { MouseIcon } from "./ClickHint";
 import { InstallApp } from "./InstallApp";
@@ -41,14 +41,6 @@ type OptionsDialogProps = {
   onClose: () => void;
 };
 
-function Kbd({ children }: { children: ReactNode }) {
-  return (
-    <kbd className="rounded border border-[#f6ebdd]/25 bg-[#f6ebdd]/10 px-1.5 py-0.5 font-sans text-[0.8rem] text-[#f6ebdd]">
-      {children}
-    </kbd>
-  );
-}
-
 type SliderRowProps = {
   label: string;
   value: number;
@@ -71,8 +63,8 @@ function SliderRow({
   return (
     <label className="block text-xs">
       <span className="flex items-baseline justify-between gap-2">
-        <span className="text-[#f6ebdd]/80">{label}</span>
-        <span className="font-mono text-[0.8rem] text-[#f6ebdd]/55">
+        <span className="text-white/80">{label}</span>
+        <span className="font-mono text-[0.8rem] text-white/55">
           {display}
         </span>
       </span>
@@ -83,7 +75,7 @@ function SliderRow({
         step={step}
         value={value}
         onChange={(event) => onChange(Number(event.target.value))}
-        className="mt-2 h-6 w-full accent-[#c99b52]"
+        className="mt-2 h-6 w-full accent-white"
       />
     </label>
   );
@@ -92,7 +84,7 @@ function SliderRow({
 const QUALITY_OPTIONS: QualityLevel[] = ["low", "balanced", "high"];
 
 const secondaryButton =
-  "min-h-11 rounded-md border border-[#f6ebdd]/20 px-4 py-2 text-[0.8rem] uppercase tracking-[0.16em] text-[#f6ebdd]/75 transition hover:border-[#c99b52] hover:text-[#f6ebdd] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#f6ebdd]";
+  "min-h-11 rounded-md border border-white/20 px-4 py-2 text-[0.8rem] uppercase tracking-[0.16em] text-white/75 transition hover:border-white hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white";
 
 export function OptionsDialog({
   room,
@@ -135,7 +127,7 @@ export function OptionsDialog({
 
   return (
     <div
-      className="absolute inset-0 z-30 flex items-start justify-center overflow-y-auto bg-[#0b0b12]/40 p-4 backdrop-blur-md"
+      className="absolute inset-0 z-30 flex items-start justify-center overflow-y-auto bg-black/40 p-4 backdrop-blur-md"
       onClick={onClose}
     >
       <div
@@ -145,19 +137,19 @@ export function OptionsDialog({
         aria-modal="true"
         aria-labelledby="options-title"
         onClick={(event) => event.stopPropagation()}
-        className="glass relative my-auto w-full max-w-5xl rounded-lg p-4 text-[#f6ebdd] outline-none sm:p-6"
+        className="glass relative my-auto w-full max-w-5xl rounded-lg p-4 text-white outline-none sm:p-6"
       >
         <button
           type="button"
           onClick={onClose}
           aria-label={CONTENT.ui.menu.close}
-          className="absolute right-3 top-3 flex h-10 w-10 items-center justify-center rounded-md border border-[#f6ebdd]/20 text-xl leading-none text-[#f6ebdd]/80 transition hover:border-[#c99b52] hover:text-[#f6ebdd] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#f6ebdd]"
+          className="absolute right-3 top-3 flex h-10 w-10 items-center justify-center rounded-md border border-white/20 text-xl leading-none text-white/80 transition hover:border-white hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
         >
           ×
         </button>
 
         <header className="pr-12">
-          <p className="text-[0.75rem] font-semibold uppercase tracking-[0.4em] text-[#c99b52]">
+          <p className="text-[0.75rem] font-semibold uppercase tracking-[0.4em] text-white">
             {room.eyebrow}
           </p>
           <h2
@@ -166,29 +158,29 @@ export function OptionsDialog({
           >
             {room.title}
           </h2>
-          <p className="mt-2 max-w-xl text-sm leading-6 text-[#f6ebdd]/70">
+          <p className="mt-2 max-w-xl text-sm leading-6 text-white/70">
             {room.intro}
           </p>
         </header>
 
-        <div className="mt-5 grid gap-6 md:grid-cols-3 md:gap-0 md:divide-x md:divide-[#f6ebdd]/10">
+        <div className="mt-5 grid gap-6 md:grid-cols-3 md:gap-0 md:divide-x md:divide-white/10">
           <section aria-labelledby="options-profile" className="md:pr-6">
             <h3
               id="options-profile"
-              className="text-[0.75rem] font-semibold uppercase tracking-[0.28em] text-[#c99b52]"
+              className="text-[0.75rem] font-semibold uppercase tracking-[0.28em] text-white"
             >
               {CONTENT.ui.menu.profile}
             </h3>
 
             <div className="mt-3 flex flex-col items-center gap-3">
               <div
-                className={`shrink-0 overflow-hidden rounded-md bg-[#0b0b12]/80 ${
+                className={`shrink-0 overflow-hidden rounded-md bg-black/80 grayscale ${
                   coarsePointer ? "h-36 w-36" : "h-48 w-48 sm:h-56 sm:w-56"
                 }`}
               >
                 <ProfileAvatar lookRef={cameraLookRef} interactive />
               </div>
-              <p className="text-[0.75rem] uppercase tracking-[0.16em] text-[#f6ebdd]/35">
+              <p className="text-[0.75rem] uppercase tracking-[0.16em] text-white/35">
                 {CONTENT.ui.menu.dragAvatar}
               </p>
               <img
@@ -196,7 +188,7 @@ export function OptionsDialog({
                 alt={CONTENT.profile.name}
                 loading="lazy"
                 decoding="async"
-                className="aspect-[16/10] w-full max-w-56 rounded-md object-cover object-top"
+                className="aspect-[16/10] w-full max-w-56 rounded-md object-cover object-top grayscale"
               />
               <ProfileFacts className="w-full max-w-56 text-sm leading-5" />
               <a
@@ -212,7 +204,7 @@ export function OptionsDialog({
           <section aria-labelledby="options-settings" className="md:px-6">
             <h3
               id="options-settings"
-              className="text-[0.75rem] font-semibold uppercase tracking-[0.28em] text-[#c99b52]"
+              className="text-[0.75rem] font-semibold uppercase tracking-[0.28em] text-white"
             >
               {CONTENT.ui.menu.settings}
             </h3>
@@ -251,13 +243,13 @@ export function OptionsDialog({
               />
 
               <div className="text-xs">
-                <span className="text-[#f6ebdd]/80">
+                <span className="text-white/80">
                   {CONTENT.ui.menu.quality}
                 </span>
                 <div
                   role="group"
                   aria-label={CONTENT.ui.menu.quality}
-                  className="mt-2 grid grid-cols-3 gap-1 rounded-md border border-[#f6ebdd]/15 p-1"
+                  className="mt-2 grid grid-cols-3 gap-1 rounded-md border border-white/15 p-1"
                 >
                   {QUALITY_OPTIONS.map((option) => (
                     <button
@@ -267,8 +259,8 @@ export function OptionsDialog({
                       aria-pressed={quality === option}
                       className={`min-h-9 rounded-sm px-2 text-[0.72rem] uppercase tracking-[0.12em] transition ${
                         quality === option
-                          ? "bg-[#c99b52] text-[#201a13]"
-                          : "text-[#f6ebdd]/65 hover:text-[#f6ebdd]"
+                          ? "bg-white text-black"
+                          : "text-white/65 hover:text-white"
                       }`}
                     >
                       {CONTENT.ui.menu.qualityLevels[option]}
@@ -299,53 +291,57 @@ export function OptionsDialog({
           <section aria-labelledby="options-controls" className="md:pl-6">
             <h3
               id="options-controls"
-              className="text-[0.75rem] font-semibold uppercase tracking-[0.28em] text-[#c99b52]"
+              className="text-[0.75rem] font-semibold uppercase tracking-[0.28em] text-white"
             >
               {CONTENT.ui.menu.controls}
             </h3>
 
             {coarsePointer ? (
-              <ul className="mt-3 space-y-2 text-xs leading-5 text-[#f6ebdd]/70">
+              <ul className="mt-3 space-y-2 text-xs leading-5 text-white/70">
                 {Object.values(CONTENT.ui.menu.touchControls).map((line) => (
                   <li key={line}>{line}</li>
                 ))}
               </ul>
             ) : (
-              <ul className="mt-3 space-y-2 text-xs leading-5 text-[#f6ebdd]/70">
+              <ul className="mt-3 space-y-2 text-xs leading-5 text-white/70">
                 <li>
-                  <Kbd>{controls.walkKeys}</Kbd> {controls.walk} ·{" "}
-                  <Kbd>{controls.runKeys}</Kbd> {controls.run}
+                  <span className="font-semibold text-white">{controls.walkKeys}</span> {controls.walk} ·{" "}
+                  <span className="font-semibold text-white">{controls.runKeys}</span> {controls.run}
                 </li>
                 <li>
-                  <Kbd>{controls.jumpKeys}</Kbd> {controls.jump}
+                  <span className="font-semibold text-white">{controls.jumpKeys}</span> {controls.jump} ·{" "}
+                  <span className="font-semibold text-white">{controls.crouchKeys}</span> {controls.crouch}
                 </li>
                 <li>
-                  <Kbd>{controls.lookKeys}</Kbd> {controls.look} ·{" "}
+                  <span className="font-semibold text-white">{controls.lookKeys}</span> {controls.look} ·{" "}
                   {controls.lookFine}
                 </li>
                 <li>
-                  <Kbd>{controls.enterKeys}</Kbd> {controls.enter}
+                  <span className="font-semibold text-white">{controls.enterKeys}</span> {controls.enter}
                 </li>
                 <li>
-                  <Kbd>{controls.interactKeys}</Kbd> {controls.interact}
+                  <span className="font-semibold text-white">{controls.mapKeys}</span> {controls.map}
                 </li>
                 <li>
-                  <Kbd>{controls.noteKeys}</Kbd> {controls.note}
+                  <span className="font-semibold text-white">{controls.interactKeys}</span> {controls.interact}
                 </li>
                 <li>
-                  <Kbd>{controls.menuKeys}</Kbd> {controls.menu}
+                  <span className="font-semibold text-white">{controls.noteKeys}</span> {controls.note}
+                </li>
+                <li>
+                  <span className="font-semibold text-white">{controls.menuKeys}</span> {controls.menu}
                 </li>
               </ul>
             )}
 
-            <p className="mt-4 flex flex-wrap items-center justify-center gap-2 rounded-md border border-[#c99b52]/30 bg-[#c99b52]/10 px-3 py-2 text-center text-xs font-medium tracking-wide text-[#f6ebdd]">
+            <p className="mt-4 flex flex-wrap items-center justify-center gap-2 rounded-md border border-white/30 bg-white/10 px-3 py-2 text-center text-xs font-medium tracking-wide text-white">
               {coarsePointer ? (
                 CONTENT.ui.menu.tapOutside
               ) : (
                 <>
-                  <MouseIcon className="h-4 w-3 text-[#f6ebdd]/80" />
+                  <MouseIcon className="h-4 w-3 text-white/80" />
                   {CONTENT.ui.menu.clickOutside} ·{" "}
-                  <Kbd>{controls.menuKeys}</Kbd>{" "}
+                  <span className="font-semibold text-white">{controls.menuKeys}</span>{" "}
                   {CONTENT.ui.menu.closeWithEsc}
                 </>
               )}
@@ -353,7 +349,7 @@ export function OptionsDialog({
           </section>
         </div>
 
-        <footer className="mt-5 border-t border-[#f6ebdd]/10 pt-4">
+        <footer className="mt-5 border-t border-white/10 pt-4">
           <MusicControls
             title={musicTitle}
             playing={musicPlaying}

@@ -16,7 +16,7 @@ export default function manifest(): MetadataRoute.Manifest {
     theme_color: CONTENT.site.themeColor,
     lang: "en",
     dir: "ltr",
-    categories: ["entertainment", "personalization"],
+    categories: ["portfolio", "personalization"],
     icons: CONTENT.site.manifestIcons.map((icon) => ({ ...icon })),
   };
 }

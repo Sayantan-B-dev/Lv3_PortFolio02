@@ -1,0 +1,54 @@
+# Task Log
+
+Legend: `[*]` done / in place, `[ ]` pending.
+
+## Objective
+Black-and-white hand-cut paper-art portfolio: endless looping road around a globe, 7 roadside dioramas. Keep music/PWA/menu/stats/profile; remove cats/cinema. Dummy GIF paths wired for later media.
+
+## Decisions
+- Roadside dioramas; globe/stops static, camera moves around the ring.
+- Layered grayscale paper; dark HUD with white/gray accents (no gold `#c99b52`).
+- Intro loads only `player.glb` + display font; dummy GIFs absent, tests skip `/images/gifs/`.
+- Legacy room files kept unused; `SceneRoot` no longer imports them.
+- AGENTS: read/update this log as work progresses; no proactive lint/build; header-only commits.
+
+## Done
+- [*] Installed global skills (`~/.agents/skills`: papercraft, r3f-*, threejs-*, scroll-world, find-skills).
+- [*] `src/content/road.ts`: globe/road constants, `ROAD_STOPS`, camera/stop helpers.
+- [*] `src/scene/paperTextures.ts`: cached canvas textures (globe, road, poster, sign, intro, paper).
+- [*] `src/content/rooms.ts`: dummy GIF paths, home hero frame, new playground copy, `playground.video` removed.
+- [*] `src/scene/PaperWorld.tsx`: globe, road bands, 7 dioramas, billboard signs, clouds, sun, lights.
+- [*] `src/scene/RoadControls.tsx`: ring camera pose, yaw/pitch, pointer lock, mouse look, WASD/arrows, touch sticks, stop focus, E/click.
+- [*] `src/components/StopPanel.tsx`: paper panel with procedural posters, notes, links, next-stop travel.
+- [*] `src/scene/assets.ts` + `src/scene/useAssets.ts`: `preloadWorld` / `useWorldAssets` (player model + fonts).
+- [*] `src/content/config.ts`: paper/route copy, stop-panel strings, monochrome theme metadata (old keys kept for legacy files).
+- [*] `src/scene/SceneRoot.tsx`: rewritten for road flow (world assets, road controls, stop panel, map travel, HUD).
+- [*] `AGENTS.md`: added rule to read/update `log_task.md`.
+
+## In Progress / Next
+- [*] UI monochrome pass: `globals.css`, `page.tsx`, `layout.tsx`, `IntroOverlay`, `PauseOverlay`, `ClickHint`, `OptionsDialog`, `RoomMap`, `ProfileCard`, `StatsMonitor`, `MusicControls`, `InstallApp`, `OrientationGate`, `TouchJoystick`, `NoteCard` (legacy).
+- [*] Branding: `SITE.name = "Sayantan Bharati Portfolio"`, `shortName = "SBP"`, manifest categories, offline title; removed all `<kbd>` elements and old birthday-era copy.
+- [*] `OptionsDialog`: removed jump row, added map line, grayscale avatar/photo; `RoomMap` route markers; `ProfileCard` grayscale avatar.
+- [*] `useSfx`: removed unused oiia/cat sound loading.
+- [*] Jump + crouch in `RoadControls` (Space jump, C/Ctrl crouch, vertical velocity/gravity, touch buttons).
+- [*] Gun viewmodel + shooting: raycast clickable stops, otherwise black ink splash that fades slowly; touch fire button.
+- [*] Environment: grayscale Earth globe texture, asphalt-like road texture.
+- [*] Environment props: trees, city buildings on one half, village houses on the other, animals (sheep/cows/birds), walking NPCs.
+- [*] Updated `src/tests/rooms.test.ts` for GIF placeholders / removed `playground.video`.
+- [*] `npx tsc --noEmit` passed; `npm run test` passed (35 tests).
+- [ ] Add `src/tests/road.test.ts` coverage for jump/shoot/road math if needed.
+- [ ] Update `DESIGN.md` and AGENTS "Current implementation map".
+- [ ] Manual smoke test in browser; commit when complete (header-only message).
+
+## Key Files
+- World: `src/content/road.ts`, `src/scene/paperTextures.ts`, `src/scene/PaperWorld.tsx`, `src/scene/RoadControls.tsx`.
+- Flow: `src/scene/SceneRoot.tsx`, `src/components/StopPanel.tsx`, `src/scene/assets.ts`, `src/scene/useAssets.ts`.
+- Content/UI: `src/content/rooms.ts`, `src/content/config.ts`, `src/components/*`, `src/app/globals.css`, `src/app/page.tsx`.
+- Tests/docs: `src/tests/rooms.test.ts`, `src/tests/road.test.ts` (new), `DESIGN.md`, `AGENTS.md`.
+
+## Notes / Known Issues
+- `PaperWorld` stop layout: platform r=3.35, backdrop 6.2x4.6, posters 1.5x2.1, sign 5.2x2.6; `STOP_SIDE_OFFSET = ROAD_WIDTH/2+3.6`; sign anchor h=6.4.
+- `RoadControls` uses `GLOBE_RADIUS` for base Y; expects refs for travelled/look/lock/move inputs.
+- Dummy `/images/gifs/*.gif` files are intentionally absent; `StopPanel` falls back to procedural SVG posters on image error.
+- `public/fetch_file_index.json` not regenerated; no new public files added.
+- UI colors/copy are still mostly old until the pass above; no tests run since edits.

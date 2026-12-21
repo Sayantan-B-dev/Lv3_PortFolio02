@@ -43,13 +43,13 @@ export function OrientationGate() {
     <div
       role="status"
       aria-label={copy.ariaLabel}
-      className="absolute inset-0 z-[70] flex flex-col items-center justify-center gap-4 overflow-y-auto bg-[#0d0d16] px-6 py-8 text-center"
+      className="absolute inset-0 z-[70] flex flex-col items-center justify-center gap-4 overflow-y-auto bg-[#dedbd2] px-6 py-8 text-center text-[#181818]"
     >
       <svg
         viewBox="0 0 48 48"
         fill="none"
         aria-hidden
-        className="h-16 w-16 text-[#c99b52] motion-safe:animate-pulse"
+        className="h-16 w-16 text-[#181818] motion-safe:animate-pulse"
       >
         <rect
           x="16.5"
@@ -75,16 +75,16 @@ export function OrientationGate() {
         />
       </svg>
 
-      <p className="text-[0.72rem] font-semibold uppercase tracking-[0.32em] text-[#c99b52]">
+      <p className="text-[0.72rem] font-semibold uppercase tracking-[0.32em] text-[#181818]/70">
         {copy.eyebrow}
       </p>
-      <p className="max-w-sm font-display text-2xl leading-tight text-[#f6ebdd]">
+      <p className="max-w-sm font-display text-2xl leading-tight text-[#181818]">
         {copy.title}
       </p>
-      <p className="max-w-xs text-sm leading-6 text-[#f6ebdd]/60">
+      <p className="max-w-xs text-sm leading-6 text-[#181818]/65">
         {copy.body}
       </p>
-      <p className="max-w-xs text-[0.68rem] uppercase tracking-[0.18em] text-[#f6ebdd]/40">
+      <p className="max-w-xs text-[0.68rem] uppercase tracking-[0.18em] text-[#181818]/50">
         {copy.reloading}
       </p>
     </div>

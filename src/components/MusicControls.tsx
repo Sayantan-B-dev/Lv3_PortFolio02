@@ -19,7 +19,7 @@ type MusicControlsProps = {
 };
 
 const buttonClass =
-  "inline-flex h-9 w-9 items-center justify-center rounded-md border border-[#f6ebdd]/20 text-[#f6ebdd]/75 transition hover:border-[#c99b52] hover:text-[#f6ebdd] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#f6ebdd] disabled:opacity-40";
+  "inline-flex h-9 w-9 items-center justify-center rounded-md border border-white/20 text-white/75 transition hover:border-white hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white disabled:opacity-40";
 
 function Icon({ children }: { children: ReactNode }) {
   return (
@@ -101,7 +101,7 @@ export function MusicControls({
 }: MusicControlsProps) {
   return (
     <div className="mx-auto flex w-full max-w-md flex-col items-center gap-2 text-center">
-      <p className="text-[0.7rem] font-semibold uppercase tracking-[0.3em] text-[#c99b52]">
+      <p className="text-[0.7rem] font-semibold uppercase tracking-[0.3em] text-white">
         {CONTENT.ui.music.title}
       </p>
 
@@ -147,12 +147,12 @@ export function MusicControls({
 
       <p
         aria-live="polite"
-        className="w-full truncate text-[0.8rem] text-[#f6ebdd]/65"
+        className="w-full truncate text-[0.8rem] text-white/65"
       >
         {title}
       </p>
 
-      <div className="flex w-full items-center gap-2 font-mono text-[0.68rem] text-[#f6ebdd]/55">
+      <div className="flex w-full items-center gap-2 font-mono text-[0.68rem] text-white/55">
         <span className="w-8 text-right">{clock(currentTime)}</span>
         <input
           type="range"
@@ -162,12 +162,12 @@ export function MusicControls({
           value={Math.min(currentTime, Math.max(1, duration))}
           onChange={(event) => onSeek(Number(event.target.value))}
           aria-label={CONTENT.ui.music.playback}
-          className="h-5 min-w-0 flex-1 accent-[#c99b52]"
+          className="h-5 min-w-0 flex-1 accent-white"
         />
         <span className="w-8 text-left">{clock(duration)}</span>
       </div>
 
-      <label className="flex w-full items-center gap-2 text-[0.65rem] uppercase tracking-[0.16em] text-[#f6ebdd]/45">
+      <label className="flex w-full items-center gap-2 text-[0.65rem] uppercase tracking-[0.16em] text-white/45">
         <span className="w-14 text-left">{CONTENT.ui.music.volume}</span>
         <input
           type="range"
@@ -177,9 +177,9 @@ export function MusicControls({
           value={volume}
           onChange={(event) => onVolumeChange(Number(event.target.value))}
           aria-label={CONTENT.ui.music.volumeAria}
-          className="h-5 min-w-0 flex-1 accent-[#c99b52]"
+          className="h-5 min-w-0 flex-1 accent-white"
         />
-        <span className="w-8 text-right font-mono text-[0.68rem] tracking-normal text-[#f6ebdd]/60">
+        <span className="w-8 text-right font-mono text-[0.68rem] tracking-normal text-white/60">
           {Math.round(volume * 100)}%
         </span>
       </label>

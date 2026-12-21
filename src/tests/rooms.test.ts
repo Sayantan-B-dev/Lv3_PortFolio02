@@ -117,34 +117,33 @@ describe("room content", () => {
         if (!frame.image) continue;
 
         expect(frame.image.startsWith("/")).toBe(true);
+        if (frame.image.endsWith(".gif")) continue;
         expect(existsSync(resolve(publicDir, frame.image.slice(1)))).toBe(true);
       }
     }
   });
 
-  it("carries no GIF frame that would freeze on a phone", () => {
-    const images = ROOM_ORDER.flatMap((id) =>
-      ROOMS[id].frames.flatMap((frame) => (frame.image ? [frame.image] : [])),
+  it("wires placeholder GIF paths for later media", () => {
+    const gifs = ROOM_ORDER.flatMap((id) =>
+      ROOMS[id].frames.flatMap((frame) =>
+        frame.image && frame.image.endsWith(".gif") ? [frame.image] : [],
+      ),
     );
 
-    expect(images.length).toBeGreaterThan(0);
-    for (const image of images) {
-      expect(image.endsWith(".gif")).toBe(false);
+    expect(gifs.length).toBeGreaterThan(0);
+    for (const image of gifs) {
+      expect(image.startsWith("/images/gifs/")).toBe(true);
     }
   });
 
-  it("keeps the animated frame clips on disk", () => {
-    const publicDir = resolve(process.cwd(), "public");
+  it("does not keep stale clip frames", () => {
     const clips = ROOM_ORDER.flatMap((id) =>
       ROOMS[id].frames.flatMap((frame) =>
         frame.image && frame.image.endsWith(".mp4") ? [frame.image] : [],
       ),
     );
 
-    expect(clips).toHaveLength(9);
-    for (const clip of clips) {
-      expect(existsSync(resolve(publicDir, clip.slice(1)))).toBe(true);
-    }
+    expect(clips).toHaveLength(0);
   });
 
   it("links every certificate frame to its source image and verify page", () => {
@@ -311,7 +310,9 @@ describe("assets", () => {
     for (const url of MODEL_URLS) expect(urls.has(url)).toBe(true);
     for (const id of ROOM_ORDER) {
       for (const frame of ROOMS[id].frames) {
-        if (frame.image) expect(urls.has(frame.image)).toBe(true);
+        if (frame.image && !frame.image.endsWith(".gif")) {
+          expect(urls.has(frame.image)).toBe(true);
+        }
       }
     }
   });
@@ -362,11 +363,8 @@ describe("profile and media", () => {
     }
   });
 
-  it("keeps the playground video on disk", () => {
-    expect(ROOMS.playground.video).toBe("/vid/oiiaoiia.mp4");
-    expect(
-      existsSync(resolve(process.cwd(), "public", "vid", "oiiaoiia.mp4")),
-    ).toBe(true);
+  it("no longer ships the playground video", () => {
+    expect(ROOMS.playground.video).toBeUndefined();
   });
 
   it("keeps the interaction sounds on disk", () => {

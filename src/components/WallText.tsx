@@ -54,7 +54,7 @@ export function WallText({
   rotation,
   fontSize = 48,
   fontWeight = 700,
-  color = "#f6ebdd",
+  color = "#ffffff",
   outline,
   outlineWidth = 8,
   opacity = 1,

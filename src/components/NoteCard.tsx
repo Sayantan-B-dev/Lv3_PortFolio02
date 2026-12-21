@@ -27,7 +27,7 @@ export function NoteCard({ note, onClose, onOpenLink }: NoteCardProps) {
 
   return (
     <div
-      className="absolute inset-0 z-40 flex items-center justify-center bg-[#0b0b12]/50 p-4 backdrop-blur-sm"
+      className="absolute inset-0 z-40 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm"
       role="dialog"
       aria-modal="true"
       aria-labelledby="note-card-label"
@@ -35,23 +35,23 @@ export function NoteCard({ note, onClose, onOpenLink }: NoteCardProps) {
         if (event.target === event.currentTarget) onClose();
       }}
     >
-      <div className="glass relative flex max-h-[calc(100dvh-2rem)] w-full max-w-md flex-col rounded-lg p-5 pr-14 text-[#f6ebdd] sm:p-6 sm:pr-14">
+      <div className="glass relative flex max-h-[calc(100dvh-2rem)] w-full max-w-md flex-col rounded-lg p-5 pr-14 text-white sm:p-6 sm:pr-14">
         <button
           type="button"
           aria-label="Close note"
           onClick={onClose}
-          className="absolute right-3 top-3 flex h-10 w-10 items-center justify-center rounded-md border border-[#f6ebdd]/20 text-lg leading-none text-[#f6ebdd]/80 transition hover:border-[#c99b52] hover:text-[#f6ebdd] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#f6ebdd]"
+          className="absolute right-3 top-3 flex h-10 w-10 items-center justify-center rounded-md border border-white/20 text-lg leading-none text-white/80 transition hover:border-white hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
         >
           ×
         </button>
 
         <p
           id="note-card-label"
-          className="text-[0.72rem] font-semibold uppercase tracking-[0.28em] text-[#c99b52]"
+          className="text-[0.72rem] font-semibold uppercase tracking-[0.28em] text-white"
         >
           {note.label}
         </p>
-        <p className="mt-3 min-h-0 overflow-y-auto overscroll-contain font-display text-base leading-7 text-[#f6ebdd]/90">
+        <p className="mt-3 min-h-0 overflow-y-auto overscroll-contain font-display text-base leading-7 text-white/90">
           {note.message}
         </p>
 
@@ -62,7 +62,7 @@ export function NoteCard({ note, onClose, onOpenLink }: NoteCardProps) {
                 key={`${link.label}-${link.href}`}
                 type="button"
                 onClick={() => onOpenLink(link.href)}
-                className="min-h-10 rounded-md border border-[#f6ebdd]/20 px-3 py-2 text-[0.75rem] uppercase tracking-[0.14em] text-[#f6ebdd]/80 transition hover:border-[#c99b52] hover:text-[#f6ebdd] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#f6ebdd]"
+                className="min-h-10 rounded-md border border-white/20 px-3 py-2 text-[0.75rem] uppercase tracking-[0.14em] text-white/80 transition hover:border-white hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
               >
                 {link.label}
               </button>

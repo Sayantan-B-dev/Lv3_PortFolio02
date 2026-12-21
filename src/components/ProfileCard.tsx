@@ -14,7 +14,7 @@ import { Box3, MathUtils, Vector3, type Group } from "three";
 import { getMergedModel } from "@/scene/assets";
 import { CONTENT } from "@/content/config";
 import { MODELS } from "@/content/models";
-import type { CameraLook } from "@/scene/PlayerControls";
+import type { CameraLook } from "@/scene/RoadControls";
 
 const PLAYER_MODEL = MODELS.player;
 const MAX_TILT = 0.9;
@@ -39,7 +39,7 @@ function AvatarFallback() {
   return (
     <mesh>
       <octahedronGeometry args={[0.55, 0]} />
-      <meshStandardMaterial color="#c99b52" roughness={0.35} metalness={0.4} />
+      <meshStandardMaterial color="#ffffff" roughness={0.6} metalness={0.1} />
     </mesh>
   );
 }
@@ -165,7 +165,7 @@ export function ProfileAvatar({
 
   return (
     <div
-      className={`h-full w-full ${interactive ? "cursor-grab touch-none active:cursor-grabbing" : ""
+      className={`h-full w-full grayscale ${interactive ? "cursor-grab touch-none active:cursor-grabbing" : ""
         }`}
       onPointerDown={handlePointerDown}
       onPointerMove={handlePointerMove}
@@ -181,13 +181,13 @@ export function ProfileAvatar({
         >
           <ambientLight intensity={0.85} />
           <directionalLight position={[2, 3, 2]} intensity={1.5} />
-          <pointLight position={[-2, 1, -1]} intensity={0.8} color="#c99b52" />
+          <pointLight position={[-2, 1, -1]} intensity={0.8} color="#ffffff" />
           <AvatarBoundary>
             <AvatarModel lookRef={lookRef} dragRef={dragRef} />
           </AvatarBoundary>
         </Canvas>
       ) : (
-        <div className="h-full w-full animate-pulse bg-[#1b1b2a]" />
+        <div className="h-full w-full animate-pulse bg-neutral-800" />
       )}
     </div>
   );
@@ -219,11 +219,11 @@ export function ProfileFacts({
     <dl className={`space-y-1.5 ${className}`}>
       {facts.map((fact) => (
         <div key={fact.label} className={row}>
-          <dt className="text-[0.75rem] uppercase tracking-[0.18em] text-[#f6ebdd]/40">
+          <dt className="text-[0.75rem] uppercase tracking-[0.18em] text-white/40">
             {fact.label}
           </dt>
           <dd
-            className={`break-words text-sm leading-5 text-[#f6ebdd] ${
+            className={`break-words text-sm leading-5 text-white ${
               fact.script ? "font-script text-lg" : "font-mono"
             } ${stacked ? "" : "min-w-0 truncate text-right"}`}
           >
@@ -260,9 +260,9 @@ export function ProfileCard({
             event.preventDefault();
             onOpenOptions();
           }}
-          className="glass pointer-events-auto flex h-24 w-24 cursor-pointer touch-none items-center justify-center overflow-hidden rounded-lg p-1.5 transition hover:border-[#c99b52] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#f6ebdd] active:scale-95"
+          className="glass pointer-events-auto flex h-24 w-24 cursor-pointer touch-none items-center justify-center overflow-hidden rounded-lg p-1.5 transition hover:border-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white active:scale-95"
         >
-          <div className="h-full w-full overflow-hidden rounded-md bg-[#0b0b12]/80">
+          <div className="h-full w-full overflow-hidden rounded-md bg-black/80">
             <ProfileAvatar lookRef={cameraLookRef} />
           </div>
         </div>
@@ -274,7 +274,7 @@ export function ProfileCard({
     <div className="flex w-full flex-col items-end gap-2">
       <div className="glass w-full rounded-lg p-3 sm:p-3.5">
         <div className="flex items-center gap-3 sm:gap-3.5">
-          <div className="h-20 w-20 shrink-0 overflow-hidden rounded-md bg-[#0b0b12]/80 sm:h-24 sm:w-24 lg:h-28 lg:w-28">
+          <div className="h-20 w-20 shrink-0 overflow-hidden rounded-md bg-black/80 sm:h-24 sm:w-24 lg:h-28 lg:w-28">
             <ProfileAvatar lookRef={cameraLookRef} delayMs={1200} />
           </div>
 
@@ -288,17 +288,9 @@ export function ProfileCard({
       <button
         type="button"
         onClick={onOpenOptions}
-        className="glass-chip pointer-events-auto inline-flex min-h-11 items-center gap-1.5 rounded-md px-2.5 py-2 text-[0.85rem] font-medium uppercase tracking-[0.14em] text-[#f6ebdd]/75 transition hover:border-[#c99b52] hover:text-[#f6ebdd] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#f6ebdd] sm:px-3"
+        className="glass-chip pointer-events-auto inline-flex min-h-11 items-center gap-1.5 rounded-md px-2.5 py-2 text-[0.85rem] font-medium uppercase tracking-[0.14em] text-white/75 transition hover:border-white hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white sm:px-3"
       >
-        <kbd className="hidden rounded border border-[#f6ebdd]/25 bg-[#f6ebdd]/10 px-1 py-0.5 font-sans text-[0.75rem] sm:inline">
-          {CONTENT.ui.menu.controlList.menuKeys}
-        </kbd>
-        <span className="sm:hidden">
-          {CONTENT.ui.profileFacts.menuMobile}
-        </span>
-        <span className="hidden sm:inline">
-          {CONTENT.ui.profileFacts.menuDesktop}
-        </span>
+        <span>{CONTENT.ui.profileFacts.menuMobile}</span>
       </button>
     </div>
   );

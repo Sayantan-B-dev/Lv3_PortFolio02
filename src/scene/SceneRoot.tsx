@@ -11,37 +11,24 @@ import {
 import { setConsoleFunction } from "three";
 import type { MusicTrack } from "@/content/music";
 import { CONTENT } from "@/content/config";
-import {
-  ROOMS,
-  ROOM_ORDER,
-  START_ROOM,
-  type DoorSpec,
-  type NoteContent,
-  type RoomContent,
-  type RoomId,
-} from "@/content/rooms";
+import { START_ROOM, type RoomId } from "@/content/rooms";
+import { APPROACH_DISTANCE, ROAD_STOPS, getStop, type RoadStop } from "@/content/road";
 import { IntroOverlay } from "@/components/IntroOverlay";
-import { NoteCard } from "@/components/NoteCard";
 import { OptionsDialog } from "@/components/OptionsDialog";
 import { OrientationGate, useTouchPortrait } from "@/components/OrientationGate";
 import { PauseOverlay } from "@/components/PauseOverlay";
+import { GunOverlay } from "@/components/GunOverlay";
 import { ProfileCard } from "@/components/ProfileCard";
 import { RoomMap } from "@/components/RoomMap";
+import { StopPanel } from "@/components/StopPanel";
 import { RenderMetricsBridge, StatsMonitor } from "@/components/StatsMonitor";
 import { TouchJoystick } from "@/components/TouchJoystick";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
-import { ArchitectRoom } from "@/rooms/ArchitectRoom";
-import { CoreRoom } from "@/rooms/CoreRoom";
-import { GalleryRoom } from "@/rooms/GalleryRoom";
-import { GatewayRoom } from "@/rooms/GatewayRoom";
-import { HomeRoom } from "@/rooms/HomeRoom";
-import { JourneyRoom } from "@/rooms/JourneyRoom";
-import { PlaygroundRoom } from "@/rooms/PlaygroundRoom";
-import { useAssets } from "@/scene/useAssets";
-import { whenRoomReady } from "@/scene/assets";
+import { useWorldAssets } from "@/scene/useAssets";
 import { useMusic } from "@/scene/useMusic";
 import { useSfx } from "@/scene/useSfx";
-import { PlayerControls, type CameraLook } from "./PlayerControls";
+import { PaperWorld } from "./PaperWorld";
+import { RoadControls, type CameraLook } from "./RoadControls";
 
 export type QualityLevel = "low" | "balanced" | "high";
 
@@ -59,26 +46,12 @@ const QUALITY_PROFILES: Record<
   high: { dpr: [1.25, 1.5], antialias: true, precision: "highp" },
 };
 
-const ROOM_COMPONENTS = {
-  home: HomeRoom,
-  architect: ArchitectRoom,
-  gallery: GalleryRoom,
-  core: CoreRoom,
-  journey: JourneyRoom,
-  playground: PlaygroundRoom,
-  gateway: GatewayRoom,
-} as const;
-
-const DOOR_OPEN_MS = 360;
-/** Each half of the room change is a crossfade; the swap hides inside it. */
-const FADE_MS = 1100;
-
 const DEFAULT_SENSITIVITY = 0.7;
-const DEFAULT_MOVE_SPEED = 3.2;
+const DEFAULT_MOVE_SPEED = 4.2;
 /** A thumb on glass wants a firmer stick and a quicker walk than a mouse. */
 const TOUCH_SENSITIVITY = 1;
-const TOUCH_MOVE_SPEED = 4;
-const DEFAULT_FOV = 90;
+const TOUCH_MOVE_SPEED = 4.5;
+const DEFAULT_FOV = 80;
 
 function isCoarsePointer() {
   return (
@@ -97,11 +70,6 @@ function defaultMoveSpeed() {
 
 type WebGLStatus = "checking" | "ready" | "unsupported";
 
-/**
- * Mobile starts balanced and drops to low only while it actually lags. A phone
- * mid-range GPU is usually fine on balance, and the fixed low profile thins the
- * compositor readback path for overlays in a way that balances never do.
- */
 function detectQuality(): QualityLevel {
   if (typeof window === "undefined") return "balanced";
 
@@ -110,8 +78,6 @@ function detectQuality(): QualityLevel {
   const cores = navigator.hardwareConcurrency ?? 4;
   const coarse = window.matchMedia("(pointer: coarse)").matches;
 
-  // This replacement only changes the mobile default; software renderers stay
-  // low so the overlay tint path is used there.
   if (!coarse && (memory ?? 6) >= 4 && cores > 4 && !isSoftwareRenderer()) {
     return "balanced";
   }
@@ -131,8 +97,7 @@ function probeWebGL(): WebGLProbe {
 
   try {
     const canvas = document.createElement("canvas");
-    const gl =
-      canvas.getContext("webgl2") ?? canvas.getContext("webgl");
+    const gl = canvas.getContext("webgl2") ?? canvas.getContext("webgl");
     if (!gl) {
       cachedProbe = { ok: false, renderer: "" };
       return cachedProbe;
@@ -168,7 +133,6 @@ let cachedWebGLStatus: WebGLStatus | null = null;
 
 function getWebGLStatus(): WebGLStatus {
   if (cachedWebGLStatus) return cachedWebGLStatus;
-
   cachedWebGLStatus = supportsWebGL() ? "ready" : "unsupported";
   return cachedWebGLStatus;
 }
@@ -192,16 +156,14 @@ function subscribeToQuality() {
   return () => {};
 }
 
-// The server cannot measure the GPU, so hydration starts balanced and the
-// client snapshot re-renders once the real profile is known.
 function getServerQuality(): QualityLevel {
   return "balanced";
 }
 
 // three r183 deprecates Clock, but @react-three/fiber 9 still builds one per
-// Canvas (the room and the profile preview), so the console carries a notice we
-// cannot act on. three's own console hook lets us drop that line and keep every
-// other three.js warning and error.
+// Canvas (the world and the profile preview), so the console carries a notice
+// we cannot act on. three's own console hook lets us drop that line and keep
+// every other three.js warning and error.
 const CLOCK_DEPRECATION = "THREE.Clock: This module has been deprecated";
 
 setConsoleFunction((type, message, ...params) => {
@@ -216,37 +178,38 @@ type SceneRootProps = {
 };
 
 export default function SceneRoot({ musicTracks }: SceneRootProps) {
-  const [activeRoom, setActiveRoom] = useState<RoomId>(START_ROOM);
-  const [fading, setFading] = useState(false);
-  const [focusedDoorId, setFocusedDoorId] = useState<string | null>(null);
-  const [pushing, setPushing] = useState(false);
+  const [activeStop, setActiveStop] = useState<RoomId>(START_ROOM);
+  const [focusedStopId, setFocusedStopId] = useState<RoomId | null>(null);
+  const [openStopId, setOpenStopId] = useState<RoomId | null>(null);
   const [isLocked, setIsLocked] = useState(false);
   const [sceneReady, setSceneReady] = useState(false);
   const [introFaded, setIntroFaded] = useState(false);
-  const [doorOpening, setDoorOpening] = useState(false);
-  // Set while the door waits for a room still warming in the background.
-  const [preparingRoom, setPreparingRoom] = useState<RoomId | null>(null);
   const [optionsOpen, setOptionsOpen] = useState(false);
   const [sensitivity, setSensitivity] = useState(defaultSensitivity);
   const [moveSpeed, setMoveSpeed] = useState(defaultMoveSpeed);
   const [fov, setFov] = useState(DEFAULT_FOV);
-  // Null means "follow the detected profile"; the menu can pin a level.
   const [qualityOverride, setQualityOverride] =
     useState<QualityLevel | null>(null);
   const [recentreKey, setRecentreKey] = useState(0);
   const [mapOpen, setMapOpen] = useState(false);
-  const [openNote, setOpenNote] = useState<NoteContent | null>(null);
-  const openNoteRef = useRef<NoteContent | null>(null);
+  const [shotPulse, setShotPulse] = useState(0);
+
+  const travelledRef = useRef(0);
   const mapOpenRef = useRef(false);
+  const openStopRef = useRef<RoomId | null>(null);
   const cameraLookRef = useRef<CameraLook>({ yaw: 0, pitch: 0 });
   const moveInputRef = useRef({ x: 0, z: 0 });
   const lookInputRef = useRef({ x: 0, z: 0 });
-  const portraitSeen = useRef(false);
   const lockRequestRef = useRef<((force?: boolean) => void) | null>(null);
-  const transitionRef = useRef(false);
+  const shootRequestRef = useRef<(() => void) | null>(null);
+  const touchActionRef = useRef<{
+    jump: () => void;
+    crouch: (active: boolean) => void;
+  } | null>(null);
   const lastUnlockAt = useRef(0);
-  const sequenceTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const introTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const portraitSeen = useRef(false);
+
   const webglStatus = useSyncExternalStore(
     subscribeToWebGLStatus,
     getWebGLStatus,
@@ -259,19 +222,11 @@ export default function SceneRoot({ musicTracks }: SceneRootProps) {
   );
   const quality = qualityOverride ?? detectedQuality;
   const portrait = useTouchPortrait();
-  // While the rotate gate is up the room preload stays off: the page is about
-  // to reload into landscape, so that work would be thrown away.
-  const assets = useAssets(
-    START_ROOM,
-    webglStatus === "ready" && !portrait,
-  );
+  const assets = useWorldAssets(webglStatus === "ready" && !portrait);
   const assetsReady = assets.ready;
   const music = useMusic(musicTracks, assetsReady);
-  const { setOiiaActive, setWalkingActive, playPet, playDoor, playBook } =
-    useSfx();
+  const { setWalkingActive, playDoor, playBook } = useSfx();
 
-  // Rotating a phone from portrait back to landscape restarts the page, so the
-  // canvas and every size-dependent layout are measured in the new viewport.
   useEffect(() => {
     if (portrait) {
       portraitSeen.current = true;
@@ -280,8 +235,6 @@ export default function SceneRoot({ musicTracks }: SceneRootProps) {
     if (!portraitSeen.current) return;
 
     portraitSeen.current = false;
-    // A fullscreen request is a one-shot user gesture. Reloading would drop the
-    // fullscreen state, so let the canvas resize into the new viewport instead.
     if (
       document.fullscreenElement ||
       (document as Document & { webkitFullscreenElement?: Element | null })
@@ -292,42 +245,83 @@ export default function SceneRoot({ musicTracks }: SceneRootProps) {
     window.location.reload();
   }, [portrait]);
 
-  // Walking and the door wait whenever the menu, a note or the map is open, or
-  // the pointer is free, so the pause prompt owns the resume click.
+  const coarsePointer = isCoarsePointer();
   const paused =
     optionsOpen ||
     mapOpen ||
-    Boolean(openNote) ||
-    (!(typeof window !== "undefined" &&
-      window.matchMedia("(pointer: coarse)").matches) &&
-      !isLocked);
+    openStopId !== null ||
+    (!coarsePointer && !isLocked);
 
   const openMap = useCallback(() => {
-    if (transitionRef.current || mapOpenRef.current) return;
-
+    if (mapOpenRef.current || openStopRef.current) return;
     mapOpenRef.current = true;
     setMapOpen(true);
-    setFocusedDoorId(null);
+    setFocusedStopId(null);
     if (document.pointerLockElement) document.exitPointerLock();
   }, []);
 
   const closeMap = useCallback(() => {
     if (!mapOpenRef.current) return;
-
     mapOpenRef.current = false;
     setMapOpen(false);
     lockRequestRef.current?.(true);
   }, []);
 
+  const openStop = useCallback(
+    (id: RoomId) => {
+      if (openStopRef.current || mapOpenRef.current) return;
+      playBook();
+      openStopRef.current = id;
+      setOpenStopId(id);
+      setFocusedStopId(null);
+      if (document.pointerLockElement) document.exitPointerLock();
+    },
+    [playBook],
+  );
+
+  const closeStop = useCallback(() => {
+    if (!openStopRef.current) return;
+    openStopRef.current = null;
+    setOpenStopId(null);
+    lockRequestRef.current?.(true);
+  }, []);
+
+  const travelTo = useCallback(
+    (target: RoomId) => {
+      openStopRef.current = null;
+      setOpenStopId(null);
+      mapOpenRef.current = false;
+      setMapOpen(false);
+      setFocusedStopId(null);
+      playDoor();
+      travelledRef.current = getStop(target).distance - APPROACH_DISTANCE;
+      setActiveStop(target);
+      setRecentreKey((key) => key + 1);
+      lockRequestRef.current?.(true);
+    },
+    [playDoor],
+  );
+
+  const handleMapSelect = useCallback(
+    (target: RoomId) => {
+      if (target === activeStop) {
+        mapOpenRef.current = false;
+        setMapOpen(false);
+        setRecentreKey((key) => key + 1);
+        lockRequestRef.current?.(true);
+        return;
+      }
+      travelTo(target);
+    },
+    [activeStop, travelTo],
+  );
+
   useEffect(() => {
     return () => {
-      if (sequenceTimer.current) clearTimeout(sequenceTimer.current);
       if (introTimer.current) clearTimeout(introTimer.current);
     };
   }, []);
 
-  // M toggles the room map and Esc opens the menu. While the pointer is locked
-  // the browser releases it first, so the unlock handler covers that case.
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === "m" || event.key === "M") {
@@ -341,7 +335,7 @@ export default function SceneRoot({ musicTracks }: SceneRootProps) {
         ) {
           return;
         }
-        if (optionsOpen || openNoteRef.current) return;
+        if (optionsOpen || openStopRef.current) return;
 
         event.preventDefault();
         if (mapOpenRef.current) closeMap();
@@ -351,11 +345,9 @@ export default function SceneRoot({ musicTracks }: SceneRootProps) {
 
       if (event.key !== "Escape") return;
 
-      // Esc closes the note card or the map first; the menu is next.
-      if (openNoteRef.current) {
+      if (openStopRef.current) {
         event.preventDefault();
-        openNoteRef.current = null;
-        setOpenNote(null);
+        closeStop();
         return;
       }
 
@@ -366,14 +358,11 @@ export default function SceneRoot({ musicTracks }: SceneRootProps) {
       }
 
       if (document.pointerLockElement) return;
-      // Ignore the same key press that already opened the dialog on unlock.
       if (Date.now() - lastUnlockAt.current < 600) return;
 
       event.preventDefault();
 
       if (optionsOpen) {
-        // Closing never re-requests the lock: Chrome rejects a fresh lock right
-        // after Esc, so the pause prompt takes the click instead.
         setOptionsOpen(false);
         return;
       }
@@ -383,26 +372,20 @@ export default function SceneRoot({ musicTracks }: SceneRootProps) {
 
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [closeMap, openMap, optionsOpen]);
+  }, [closeMap, closeStop, openMap, optionsOpen]);
 
-  const room = ROOMS[activeRoom];
-  const ActiveRoom = ROOM_COMPONENTS[activeRoom];
-  const focusedDoor = room.doors.find((door) => door.id === focusedDoorId);
-  const roomIndex = ROOM_ORDER.indexOf(activeRoom);
+  const stop = getStop(activeStop);
+  const focusedStop = focusedStopId ? getStop(focusedStopId) : null;
+  const openStopData = openStopId ? getStop(openStopId) : null;
 
   const handleSceneWarm = useCallback(() => {
     setSceneReady(true);
-
-    // The menu waits for the intro to fade; otherwise it paints over the
-    // loading screen and the reveal loses its last beat.
     if (introTimer.current) clearTimeout(introTimer.current);
     const reduceMotion = window.matchMedia(
       "(prefers-reduced-motion: reduce)",
     ).matches;
     introTimer.current = setTimeout(
-      () => {
-        setIntroFaded(true);
-      },
+      () => setIntroFaded(true),
       reduceMotion ? 60 : 560,
     );
   }, []);
@@ -412,49 +395,10 @@ export default function SceneRoot({ musicTracks }: SceneRootProps) {
     if (locked) return;
 
     lastUnlockAt.current = Date.now();
-    // A note or the map takes the pointer on purpose: opening the menu on top
-    // would bury the choice the visitor just asked for.
-    if (openNoteRef.current || mapOpenRef.current) return;
+    if (openStopRef.current || mapOpenRef.current) return;
     setOptionsOpen(true);
   }, []);
 
-  const handleReadNote = useCallback((note: NoteContent) => {
-    if (transitionRef.current) return;
-
-    playBook();
-    openNoteRef.current = note;
-    setOpenNote(note);
-    setFocusedDoorId(null);
-
-    // The card needs the cursor for its close button.
-    if (document.pointerLockElement) document.exitPointerLock();
-  }, [playBook]);
-
-  const handleCloseNote = useCallback(() => {
-    // Esc reaches both the scene and the card; closing twice must not ask for
-    // the pointer twice.
-    if (!openNoteRef.current) return;
-
-    openNoteRef.current = null;
-    setOpenNote(null);
-
-    // Reading a note hands the pointer back for its close button; closing it
-    // hands the room back without a second click.
-    lockRequestRef.current?.(true);
-  }, []);
-
-  const handleCloseOptions = useCallback(() => {
-    setOptionsOpen(false);
-    lockRequestRef.current?.(true);
-  }, []);
-
-  const handleCatLookChange = useCallback(
-    (active: boolean) => setOiiaActive(active),
-    [setOiiaActive],
-  );
-
-  // Frames open real links. Releasing the pointer first gives the browser a
-  // normal click to open the tab with.
   const handleOpenLink = useCallback((href: string) => {
     if (document.pointerLockElement) document.exitPointerLock();
     if (href.startsWith("mailto:")) {
@@ -464,129 +408,17 @@ export default function SceneRoot({ musicTracks }: SceneRootProps) {
     window.open(href, "_blank", "noopener,noreferrer");
   }, []);
 
-  const theaterPausedMusic = useRef(false);
-  const musicRef = useRef(music);
-
-  useEffect(() => {
-    musicRef.current = music;
-  }, [music]);
-
-  // The space screen brings its own song, so the root playlist steps aside
-  // while it plays and picks up again when the screen stops. Reading the music
-  // through a ref keeps this callback stable for the room that calls it.
-  const handleTheaterChange = useCallback((active: boolean) => {
-    const player = musicRef.current;
-
-    if (active) {
-      if (player.playing) {
-        theaterPausedMusic.current = true;
-        player.togglePlay();
-      }
-      return;
-    }
-
-    if (!theaterPausedMusic.current) return;
-    theaterPausedMusic.current = false;
-    if (!player.playing) player.togglePlay();
+  const handleCloseOptions = useCallback(() => {
+    setOptionsOpen(false);
+    lockRequestRef.current?.(true);
   }, []);
 
-  const goToRoom = useCallback((target: RoomId) => {
-    if (transitionRef.current) return;
+  const handleShoot = useCallback(() => {
+    setShotPulse((pulse) => pulse + 1);
+  }, []);
 
-    transitionRef.current = true;
-    setFocusedDoorId(null);
-    mapOpenRef.current = false;
-    setMapOpen(false);
-    const next = ROOMS[target];
+  const movementHint = CONTENT.ui.hud.movementFine;
 
-    const begin = () => {
-      setPreparingRoom(null);
-      playDoor();
-      const reduceMotion =
-        typeof window !== "undefined" &&
-        window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-
-      if (reduceMotion) {
-        setActiveRoom(next.id);
-        transitionRef.current = false;
-        return;
-      }
-
-      setDoorOpening(true);
-
-      // The curtain needs one painted frame at opacity 0 before it is raised,
-      // otherwise the browser commits both values at once and nothing fades.
-      requestAnimationFrame(() => {
-        requestAnimationFrame(() => setFading(true));
-      });
-
-      if (sequenceTimer.current) clearTimeout(sequenceTimer.current);
-      sequenceTimer.current = setTimeout(() => {
-        setActiveRoom(next.id);
-        setDoorOpening(false);
-
-        // Give the new room a painted frame while the screen is still black.
-        sequenceTimer.current = setTimeout(() => {
-          setFading(false);
-          sequenceTimer.current = setTimeout(() => {
-            transitionRef.current = false;
-          }, FADE_MS);
-        }, 240);
-      }, DOOR_OPEN_MS + FADE_MS);
-    };
-
-    // The intro only warms the landing room; if the visitor reaches the next
-    // door before its files are down, keep them here with real progress instead
-    // of starting a fetch on a room that would render empty.
-    if (assets.rooms[next.id] === "ready") {
-      begin();
-      return;
-    }
-
-    setPreparingRoom(next.id);
-    void whenRoomReady(next.id)
-      .then(begin)
-      .catch(() => {
-        setPreparingRoom(null);
-        transitionRef.current = false;
-      });
-  }, [assets.rooms, playDoor]);
-
-  const handleDoor = useCallback(
-    (door: DoorSpec) => {
-      if (transitionRef.current) return;
-      goToRoom(door.destination);
-    },
-    [goToRoom],
-  );
-
-  const handleMapSelect = useCallback(
-    (target: RoomId) => {
-      if (transitionRef.current) return;
-
-      mapOpenRef.current = false;
-      setMapOpen(false);
-
-      // Picking the room you are already in recentres the view.
-      if (target === activeRoom) {
-        setRecentreKey((key) => key + 1);
-        lockRequestRef.current?.(true);
-        return;
-      }
-
-      goToRoom(target);
-      lockRequestRef.current?.(true);
-    },
-    [activeRoom, goToRoom],
-  );
-
-  const coarsePointer = isCoarsePointer();
-  // The touch HUD has no room for a hint; its controls are on screen and
-  // listed in the menu.
-  const movementHint =
-    "WASD walk · Space jumps · E enters · M map · Esc menu";
-
-  // Upright phones never mount the room; rotating reloads into landscape.
   if (portrait) {
     return (
       <div
@@ -612,7 +444,7 @@ export default function SceneRoot({ musicTracks }: SceneRootProps) {
           {webglStatus === "ready" && assetsReady ? (
             <ErrorBoundary fallback={<WebGLFallback />}>
               <Canvas
-                id="room-canvas"
+                id="world-canvas"
                 shadows={false}
                 dpr={QUALITY_PROFILES[quality].dpr}
                 gl={{
@@ -623,42 +455,36 @@ export default function SceneRoot({ musicTracks }: SceneRootProps) {
                 fallback={<WebGLFallback />}
               >
                 <Warmup onWarm={handleSceneWarm} />
-                <PlayerControls
-                  roomId={activeRoom}
-                  doors={room.doors}
-                  onEnter={handleDoor}
-                  onFocusChange={setFocusedDoorId}
+                <PaperWorld
+                  focusedStopId={focusedStopId}
+                  onOpenStop={openStop}
+                  paused={paused}
+                />
+                <RoadControls
+                  travelledRef={travelledRef}
+                  onEnter={openStop}
+                  onFocusChange={setFocusedStopId}
+                  onStopChange={setActiveStop}
                   onLockChange={handleLockChange}
+                  onShoot={handleShoot}
                   sensitivity={sensitivity}
                   moveSpeed={moveSpeed}
                   recentreKey={recentreKey}
                   paused={paused}
                   fov={fov}
                   onWalkChange={setWalkingActive}
-                  onPushChange={setPushing}
                   cameraLookRef={cameraLookRef}
                   lockRequestRef={lockRequestRef}
+                  shootRequestRef={shootRequestRef}
+                  touchActionRef={touchActionRef}
                   moveInputRef={moveInputRef}
                   lookInputRef={lookInputRef}
                 />
                 <RenderMetricsBridge />
-                <ActiveRoom
-                  room={room}
-                  onDoor={handleDoor}
-                  onReadNote={handleReadNote}
-                  onOpenLink={handleOpenLink}
-                  onOpenMap={openMap}
-                  focusedDoorId={focusedDoorId}
-                  opening={doorOpening}
-                  paused={paused}
-                  onPetCat={playPet}
-                  onCatLookChange={handleCatLookChange}
-                  onTheaterChange={handleTheaterChange}
-                />
               </Canvas>
             </ErrorBoundary>
           ) : (
-            <LoadingRoom room={room} />
+            <LoadingWorld stop={stop} />
           )}
 
           {sceneReady ? (
@@ -673,7 +499,7 @@ export default function SceneRoot({ musicTracks }: SceneRootProps) {
                     coarsePointer ? "px-2.5 py-1.5" : "px-4 py-3"
                   }`}
                 >
-                  <RoomHeader room={room} compact={coarsePointer} />
+                  <WorldHeader stop={stop} compact={coarsePointer} />
                 </div>
 
                 <div className="flex flex-col items-end gap-1.5">
@@ -686,29 +512,40 @@ export default function SceneRoot({ musicTracks }: SceneRootProps) {
                       className={`flex items-center ${
                         coarsePointer ? "gap-1.5" : "gap-2"
                       }`}
-                      aria-label="Room progress"
+                      aria-label={CONTENT.ui.hud.roomProgressAria}
                     >
-                      {ROOM_ORDER.map((id) => (
+                      {ROAD_STOPS.map((roadStop) => (
                         <li
-                          key={id}
-                          aria-current={id === activeRoom ? "step" : undefined}
+                          key={roadStop.id}
+                          aria-current={
+                            roadStop.id === activeStop ? "step" : undefined
+                          }
                         >
-                          <span className="sr-only">{ROOMS[id].title}</span>
+                          <span className="sr-only">
+                            {roadStop.room.title}
+                          </span>
                           <span
                             aria-hidden
                             className={`block rounded-sm transition-colors ${
                               coarsePointer ? "h-1 w-4" : "h-1.5 w-6"
-                            } ${id === activeRoom ? "bg-[#c99b52]" : "bg-[#f6ebdd]/25"}`}
+                            } ${
+                              roadStop.id === activeStop
+                                ? "bg-white"
+                                : "bg-white/25"
+                            }`}
                           />
                         </li>
                       ))}
                     </ol>
                     <p
-                      className={`font-medium uppercase tracking-[0.24em] text-[#f6ebdd]/55 ${
+                      className={`font-medium uppercase tracking-[0.24em] text-white/55 ${
                         coarsePointer ? "text-[0.65rem]" : "text-[0.75rem]"
                       }`}
                     >
-                      Room {roomIndex + 1} of {ROOM_ORDER.length}
+                      {CONTENT.ui.hud.roomOf(
+                        stop.index + 1,
+                        ROAD_STOPS.length,
+                      )}
                     </p>
                   </div>
 
@@ -716,7 +553,7 @@ export default function SceneRoot({ musicTracks }: SceneRootProps) {
                     type="button"
                     onClick={openMap}
                     aria-label={CONTENT.ui.map.openAria}
-                    className={`pointer-events-auto glass-chip rounded-md font-semibold uppercase tracking-[0.2em] text-[#f6ebdd]/80 transition hover:bg-white/10 hover:text-[#f6ebdd] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#c9b8a6] ${
+                    className={`pointer-events-auto glass-chip rounded-md font-semibold uppercase tracking-[0.2em] text-white/80 transition hover:bg-white/10 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white ${
                       coarsePointer
                         ? "px-2.5 py-1.5 text-[0.6rem]"
                         : "px-3 py-2 text-[0.68rem]"
@@ -727,51 +564,31 @@ export default function SceneRoot({ musicTracks }: SceneRootProps) {
                 </div>
               </header>
 
+              <GunOverlay
+                shotPulse={shotPulse}
+                coarsePointer={coarsePointer}
+                disabled={paused}
+                onFire={() => shootRequestRef.current?.()}
+              />
+
               {isLocked || (coarsePointer && !paused) ? (
                 <div
                   aria-hidden
-                  className="absolute left-1/2 top-1/2 h-1.5 w-1.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#f6ebdd] ring-4 ring-[#10101a]/40"
+                  className="absolute left-1/2 top-1/2 h-1.5 w-1.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-white ring-4 ring-black/40"
                 />
               ) : null}
 
-              {preparingRoom ? (
-                <div
-                  aria-live="polite"
-                  className="glass-chip absolute left-1/2 top-[56%] w-max max-w-[calc(100%-2rem)] -translate-x-1/2 rounded-md px-4 py-2 text-center text-sm font-medium text-[#f6ebdd] shadow-lg"
-                >
-                  Preparing {ROOMS[preparingRoom].title}
-                  <span className="ml-1.5 text-[#c99b52]">
-                    {Math.round(assets.roomProgress[preparingRoom] ?? 0)}%
-                  </span>
-                </div>
-              ) : focusedDoor && !coarsePointer ? (
-                <div className="glass-chip absolute left-1/2 top-[56%] w-max max-w-[calc(100%-2rem)] -translate-x-1/2 rounded-md px-4 py-2 text-center text-sm font-medium text-[#f6ebdd] shadow-lg">
-                  Press{" "}
-                  <kbd className="rounded border border-[#f6ebdd]/25 bg-[#f6ebdd]/10 px-1.5 py-0.5 font-sans text-xs">
-                    E
-                  </kbd>{" "}
-                  to enter {focusedDoor.label}
-                </div>
-              ) : null}
-
-              {pushing && !paused ? (
-                <div className="glass-chip absolute left-1/2 top-[64%] flex -translate-x-1/2 items-center gap-2 rounded-md px-3 py-2 text-xs font-semibold uppercase tracking-[0.18em] text-[#f6ebdd] shadow-lg">
-                  <svg
-                    aria-hidden
-                    viewBox="0 0 24 24"
-                    className="h-4 w-4"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="1.8"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  >
-                    <path d="M18 11V6a2 2 0 0 0-4 0v5" />
-                    <path d="M14 10V4a2 2 0 0 0-4 0v6" />
-                    <path d="M10 10.5V6a2 2 0 0 0-4 0v8" />
-                    <path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15" />
-                  </svg>
-                  <span>{CONTENT.ui.hud.push}</span>
+              {focusedStop && !paused ? (
+                <div className="glass-chip absolute left-1/2 top-[56%] w-max max-w-[calc(100%-2rem)] -translate-x-1/2 rounded-md px-4 py-2 text-center text-sm font-medium text-white shadow-lg">
+                  {coarsePointer ? (
+                    <>Tap {focusedStop.room.title} to open</>
+                  ) : (
+                    <>
+                      {CONTENT.ui.hud.doorPress}{" "}
+                      <span className="font-semibold">E</span>{" "}
+                      {CONTENT.ui.hud.doorToEnter} {focusedStop.room.title}
+                    </>
+                  )}
                 </div>
               ) : null}
 
@@ -783,6 +600,34 @@ export default function SceneRoot({ musicTracks }: SceneRootProps) {
                       label={CONTENT.ui.touch.move}
                       disabled={paused}
                     />
+                  </div>
+
+                  <div className="pointer-events-auto absolute bottom-28 right-20 z-30 flex flex-col gap-2">
+                    <button
+                      type="button"
+                      disabled={paused}
+                      onPointerDown={(event) => {
+                        event.preventDefault();
+                        touchActionRef.current?.jump();
+                      }}
+                      className="h-12 w-14 rounded-lg border border-white/50 bg-black/45 text-[0.6rem] font-bold uppercase tracking-[0.14em] text-white backdrop-blur transition active:scale-95 disabled:opacity-40"
+                    >
+                      {CONTENT.ui.touch.jump}
+                    </button>
+                    <button
+                      type="button"
+                      disabled={paused}
+                      onPointerDown={(event) => {
+                        event.preventDefault();
+                        touchActionRef.current?.crouch(true);
+                      }}
+                      onPointerUp={() => touchActionRef.current?.crouch(false)}
+                      onPointerCancel={() => touchActionRef.current?.crouch(false)}
+                      onPointerLeave={() => touchActionRef.current?.crouch(false)}
+                      className="h-12 w-14 rounded-lg border border-white/50 bg-black/45 text-[0.6rem] font-bold uppercase tracking-[0.14em] text-white backdrop-blur transition active:scale-95 disabled:opacity-40"
+                    >
+                      {CONTENT.ui.touch.crouch}
+                    </button>
                   </div>
 
                   <div className="absolute hud-thumb-right flex items-end gap-3">
@@ -809,7 +654,7 @@ export default function SceneRoot({ musicTracks }: SceneRootProps) {
                   </div>
 
                   <div className="flex flex-1 flex-col items-center gap-3">
-                    <p className="glass-chip hidden rounded-md px-3 py-1 text-center text-xs tracking-wide text-[#f6ebdd]/70 sm:block">
+                    <p className="glass-chip hidden rounded-md px-3 py-1 text-center text-xs tracking-wide text-white/70 sm:block">
                       {movementHint}
                     </p>
                   </div>
@@ -833,25 +678,22 @@ export default function SceneRoot({ musicTracks }: SceneRootProps) {
             current={assets.current}
           />
 
-          {openNote ? (
-              <NoteCard
-                note={openNote}
-                onClose={handleCloseNote}
-                onOpenLink={handleOpenLink}
-              />
+          {openStopData ? (
+            <StopPanel
+              stop={openStopData}
+              onClose={closeStop}
+              onOpenLink={handleOpenLink}
+              onTravel={travelTo}
+            />
           ) : null}
 
-          <div
-            aria-hidden
-            style={{
-              opacity: fading ? 1 : 0,
-              transition: `opacity ${FADE_MS}ms linear`,
-              willChange: "opacity",
-            }}
-            className="pointer-events-none absolute inset-0 z-50 bg-black"
-          />
-
-          {sceneReady && introFaded && !optionsOpen && !mapOpen && !isLocked && !openNote && !coarsePointer ? (
+          {sceneReady &&
+          introFaded &&
+          !optionsOpen &&
+          !mapOpen &&
+          !openStopId &&
+          !isLocked &&
+          !coarsePointer ? (
             <PauseOverlay
               onResume={() => lockRequestRef.current?.()}
               onOpenMenu={() => setOptionsOpen(true)}
@@ -860,7 +702,7 @@ export default function SceneRoot({ musicTracks }: SceneRootProps) {
 
           {sceneReady && mapOpen ? (
             <RoomMap
-              current={activeRoom}
+              current={activeStop}
               onSelect={handleMapSelect}
               onClose={closeMap}
             />
@@ -868,7 +710,7 @@ export default function SceneRoot({ musicTracks }: SceneRootProps) {
 
           {sceneReady ? (
             <OptionsDialog
-              room={room}
+              room={stop.room}
               open={optionsOpen}
               sensitivity={sensitivity}
               moveSpeed={moveSpeed}
@@ -908,10 +750,6 @@ export default function SceneRoot({ musicTracks }: SceneRootProps) {
   );
 }
 
-/**
- * Compiles the room's shaders and lets three painted frames land behind the
- * intro, so the reveal does not stutter on its first visit.
- */
 function Warmup({ onWarm }: { onWarm: () => void }) {
   const gl = useThree((state) => state.gl);
   const scene = useThree((state) => state.scene);
@@ -942,17 +780,17 @@ function Warmup({ onWarm }: { onWarm: () => void }) {
   return null;
 }
 
-function RoomHeader({
-  room,
+function WorldHeader({
+  stop,
   compact = false,
 }: {
-  room: RoomContent;
+  stop: RoadStop;
   compact?: boolean;
 }) {
   return (
     <>
       <p
-        className={`font-semibold uppercase text-[#c99b52] ${
+        className={`font-semibold uppercase text-white ${
           compact
             ? "text-[0.65rem] tracking-[0.2em]"
             : "text-[0.75rem] tracking-[0.32em]"
@@ -961,40 +799,40 @@ function RoomHeader({
         {CONTENT.profile.role}
       </p>
       <p
-        className={`text-[#f6ebdd]/70 ${
+        className={`text-white/65 ${
           compact ? "mt-0.5 text-[0.7rem]" : "mt-1 text-sm"
         }`}
       >
-        {room.eyebrow}
+        {stop.room.eyebrow}
       </p>
       <p
-        className={`mt-0.5 font-display leading-tight text-[#f6ebdd] ${
+        className={`mt-0.5 font-display leading-tight text-white ${
           compact ? "text-sm" : "text-lg"
         }`}
       >
-        {room.title}
+        {stop.room.title}
       </p>
     </>
   );
 }
 
-function LoadingRoom({ room }: { room: RoomContent }) {
+function LoadingWorld({ stop }: { stop: RoadStop }) {
   return (
-    <div className="flex h-full flex-col items-center justify-center gap-3 bg-[#10101a] px-6 text-center text-[#f6ebdd]">
-      <p className="text-xs font-semibold uppercase tracking-[0.3em] text-[#c99b52]">
-        {room.eyebrow}
+    <div className="flex h-full flex-col items-center justify-center gap-3 bg-[#dedbd2] px-6 text-center text-[#181818]">
+      <p className="text-xs font-semibold uppercase tracking-[0.3em] text-[#181818]/60">
+        {stop.room.eyebrow}
       </p>
-      <p className="font-display text-3xl">{room.title}</p>
+      <p className="font-display text-3xl">{stop.room.title}</p>
     </div>
   );
 }
 
 function WebGLFallback() {
   return (
-    <div className="flex h-full flex-col items-center justify-center bg-[#10101a] px-6 text-center text-[#f6ebdd]">
+    <div className="flex h-full flex-col items-center justify-center bg-[#181818] px-6 text-center text-white">
       <div className="max-w-sm space-y-3">
         <p className="font-display text-3xl">WebGL is unavailable</p>
-        <p className="text-sm leading-6 text-[#f6ebdd]/70">
+        <p className="text-sm leading-6 text-white/70">
           This experience needs WebGL. Enable hardware acceleration or try a
           current browser, then reload the page.
         </p>

@@ -91,13 +91,13 @@ export type RoomContent = {
 
 /** One shared shell for every room, exactly as requested. */
 export const SHELL_PALETTE: RoomPalette = {
-  wall: "#efe2cf",
-  wallAccent: "#c9a37a",
-  floor: "#8a5b43",
-  ceiling: "#f7efe1",
-  trim: "#b8894c",
-  light: "#fff2dd",
-  text: "#3a2817",
+  wall: "#e8e5dd",
+  wallAccent: "#bdb9b0",
+  floor: "#6f6d68",
+  ceiling: "#f4f1ea",
+  trim: "#9b9890",
+  light: "#ffffff",
+  text: "#181818",
 };
 
 export const START_ROOM: RoomId = "home";
@@ -142,15 +142,15 @@ const ROOM_TITLES: Record<ThemedRoomId, string> = {
 
 /** One colour per destination, shared by the Home door and the room itself. */
 export const DOOR_COLORS: Record<ThemedRoomId, string> = {
-  architect: "#7c9cbf",
-  gallery: "#b07cc9",
-  core: "#cf7a5a",
-  journey: "#8fae6f",
-  playground: "#d9a84e",
-  gateway: "#5fb3a1",
+  architect: "#8a8a8a",
+  gallery: "#a0a0a0",
+  core: "#b0b0b0",
+  journey: "#c0c0c0",
+  playground: "#d0d0d0",
+  gateway: "#e0e0e0",
 };
-/** The gateway portal returns to the island, so it gets the warm home colour. */
-const HOME_PORTAL_COLOR = "#e8c9a3";
+/** The gateway portal returns to the island, so it gets the light home colour. */
+const HOME_PORTAL_COLOR = "#ffffff";
 
 /** Home has one numbered door on each of its six faces. */
 const HOME_DOORS: readonly DoorSpec[] = THEMED_ROOM_ORDER.map(
@@ -185,6 +185,7 @@ function projectFrames(): FrameContent[] {
       caption: "BlueEye",
       subcaption: "Artist discovery & booking",
       tone: "#c7d8f0",
+      image: "/images/gifs/project1.gif",
       href: PROJECTS[0]?.live,
     },
     {
@@ -192,6 +193,7 @@ function projectFrames(): FrameContent[] {
       caption: "LnkZoo",
       subcaption: "Community link discovery",
       tone: "#d8c7f0",
+      image: "/images/gifs/project2.gif",
       href: PROJECTS[1]?.live,
     },
     {
@@ -199,6 +201,7 @@ function projectFrames(): FrameContent[] {
       caption: "Re-Docs",
       subcaption: "Knowledge & note management",
       tone: "#f0d8c7",
+      image: "/images/gifs/project3.gif",
       href: PROJECTS[2]?.live,
     },
   ];
@@ -227,12 +230,20 @@ export const ROOMS: Record<RoomId, RoomContent> = {
     space: null,
     windows: [],
     doors: HOME_DOORS,
-    frames: [],
+    frames: [
+      {
+        id: "home-hero",
+        caption: "Sayantan Bharati",
+        subcaption: "Full Stack Developer",
+        tone: "#e8e4da",
+        image: "/images/gifs/home1.gif",
+      },
+    ],
     notes: [
       {
         id: "home-note",
-        label: "Six portals",
-        message: `${PROFILE.tagline} ${PROFILE.hero} Each numbered portal leads to one room of this portfolio. The map table in every room can take you anywhere.`,
+        label: "The road",
+        message: `${PROFILE.tagline} ${PROFILE.hero} Seven paper stops sit along one looping road. Walk on, or use the route map to travel straight to a stop.`,
       },
     ],
   },
@@ -254,21 +265,21 @@ export const ROOMS: Record<RoomId, RoomContent> = {
         caption: "Full stack, end to end",
         subcaption: "About",
         tone: "#d8c4a4",
-        image: "/images/frames/architect-1.mp4",
+        image: "/images/gifs/architect1.gif",
       },
       {
         id: "architect-02",
         caption: "Clean architecture first",
         subcaption: "Philosophy",
         tone: "#9fae9d",
-        image: "/images/frames/architect-2.mp4",
+        image: "/images/gifs/architect2.gif",
       },
       {
         id: "architect-03",
         caption: "Practical solutions, always",
         subcaption: "Approach",
         tone: "#c5a8a0",
-        image: "/images/frames/architect-3.mp4",
+        image: "/images/gifs/architect3.gif",
       },
     ],
     notes: [
@@ -339,21 +350,21 @@ export const ROOMS: Record<RoomId, RoomContent> = {
         caption: "MERN stack",
         subcaption: "MongoDB · Express · React · Node",
         tone: "#c7d8f0",
-        image: "/images/frames/core-1.mp4",
+        image: "/images/gifs/core1.gif",
       },
       {
         id: "core-02",
         caption: "Next.js 16 & TypeScript",
         subcaption: "App Router · RSC · server actions",
         tone: "#d8c7f0",
-        image: "/images/frames/core-2.mp4",
+        image: "/images/gifs/core2.gif",
       },
       {
         id: "core-03",
         caption: "Python & data",
         subcaption: "DSA · automation · databases",
         tone: "#f0d8c7",
-        image: "/images/frames/core-3.mp4",
+        image: "/images/gifs/core3.gif",
       },
     ],
     notes: [
@@ -433,44 +444,43 @@ export const ROOMS: Record<RoomId, RoomContent> = {
         caption: "Canvas physics",
         subcaption: "Particles and motion",
         tone: "#e7dcf2",
-        image: "/images/frames/playground-1.mp4",
+        image: "/images/gifs/playground1.gif",
       },
       {
         id: "playground-02",
         caption: "WebGL effects",
         subcaption: "Shader-driven visuals",
         tone: "#d5c7e3",
-        image: "/images/frames/playground-2.mp4",
+        image: "/images/gifs/playground2.gif",
       },
       {
         id: "playground-03",
         caption: "Experiments",
         subcaption: "Small ideas, tested live",
         tone: "#f0e6d4",
-        image: "/images/frames/playground-3.mp4",
+        image: "/images/gifs/playground3.gif",
       },
     ],
     notes: [
       {
-        id: "playground-cats",
-        label: "Cat minions",
+        id: "playground-canvas",
+        label: "Canvas work",
         message:
-          "Look at a floating cat to set it spinning. The oiia loop plays while any cat is spinning. The cats live here as a small interactive experiment.",
+          "Small canvas and WebGL experiments: particle fields, pointer-reactive scenes and motion studies. They are built to run at a steady frame rate on ordinary hardware.",
       },
       {
-        id: "playground-screen",
-        label: "The screen",
+        id: "playground-craft",
+        label: "Creative coding",
         message:
-          "Press the red button to start the space cinema. The screen lights the island with whatever frame is playing.",
+          "The playground is where visual ideas get tested: shader sketches, procedural shapes and interactive details that later inform production interfaces.",
       },
       {
         id: "playground-note",
         label: "More soon",
         message:
-          "This room is the sandbox: interactive effects, creative coding and experiments that do not fit anywhere else in the portfolio.",
+          "This stop is the sandbox: interactive effects, creative coding and experiments that do not fit anywhere else in the portfolio.",
       },
     ],
-    video: "/vid/oiiaoiia.mp4",
   },
   gateway: {
     id: "gateway",
@@ -490,7 +500,7 @@ export const ROOMS: Record<RoomId, RoomContent> = {
         caption: "Email",
         subcaption: "Sayantan Bharati",
         tone: "#c7e0d8",
-        image: LINKS.photo,
+        image: "/images/gifs/contact1.gif",
         href: "mailto:sayantanbharati611@gmail.com",
       },
       {

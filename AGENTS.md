@@ -10,6 +10,7 @@ These rules apply to coding agents and human contributors. The goal is a persona
 - If a requirement is ambiguous but a safe, reversible default is available, choose it and document the assumption briefly instead of blocking progress with avoidable questions.
 - Do not work ahead into future milestones unless explicitly requested.
 - Keep the user-facing update factual: what changed, what was tested, and what remains.
+- Read `log_task.md` first and update it after each completed step. It is the short handoff log for the next agent; keep entries brief and current.
 
 ## 2. Decision standard: simple, high-value, maintainable
 
