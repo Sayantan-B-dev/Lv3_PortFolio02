@@ -4,6 +4,7 @@ import { useEffect, useRef } from "react";
 import { CONTENT } from "@/content/config";
 import { LINKS } from "@/content/portfolio";
 import type { RoomContent } from "@/content/rooms";
+import type { SpaceId } from "@/content/models";
 import type { CameraLook } from "@/scene/RoadControls";
 import type { QualityLevel } from "@/scene/SceneRoot";
 import { MouseIcon } from "./ClickHint";
@@ -18,6 +19,7 @@ type OptionsDialogProps = {
   moveSpeed: number;
   fov: number;
   quality: QualityLevel;
+  sky: SpaceId;
   coarsePointer: boolean;
   cameraLookRef: { current: CameraLook };
   musicTitle: string;
@@ -36,6 +38,7 @@ type OptionsDialogProps = {
   onMoveSpeedChange: (value: number) => void;
   onFovChange: (value: number) => void;
   onQualityChange: (value: QualityLevel) => void;
+  onSkyChange: (value: SpaceId) => void;
   onRecentre: () => void;
   onReset: () => void;
   onClose: () => void;
@@ -82,6 +85,14 @@ function SliderRow({
 }
 
 const QUALITY_OPTIONS: QualityLevel[] = ["low", "balanced", "high"];
+const SKY_OPTIONS: SpaceId[] = [
+  "space1",
+  "space2",
+  "space3",
+  "space4",
+  "space5",
+  "space6",
+];
 
 const secondaryButton =
   "min-h-11 rounded-md border border-white/20 px-4 py-2 text-[0.8rem] uppercase tracking-[0.16em] text-white/75 transition hover:border-white hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white";
@@ -93,6 +104,7 @@ export function OptionsDialog({
   moveSpeed,
   fov,
   quality,
+  sky,
   coarsePointer,
   cameraLookRef,
   musicTitle,
@@ -111,6 +123,7 @@ export function OptionsDialog({
   onMoveSpeedChange,
   onFovChange,
   onQualityChange,
+  onSkyChange,
   onRecentre,
   onReset,
   onClose,
@@ -264,6 +277,33 @@ export function OptionsDialog({
                       }`}
                     >
                       {CONTENT.ui.menu.qualityLevels[option]}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="text-xs">
+                <span className="text-white/80">
+                  {CONTENT.ui.menu.sky}
+                </span>
+                <div
+                  role="group"
+                  aria-label={CONTENT.ui.menu.sky}
+                  className="mt-2 grid grid-cols-3 gap-1 rounded-md border border-white/15 p-1"
+                >
+                  {SKY_OPTIONS.map((option, index) => (
+                    <button
+                      key={option}
+                      type="button"
+                      onClick={() => onSkyChange(option)}
+                      aria-pressed={sky === option}
+                      className={`min-h-9 rounded-sm px-2 text-[0.72rem] uppercase tracking-[0.12em] transition ${
+                        sky === option
+                          ? "bg-white text-black"
+                          : "text-white/65 hover:text-white"
+                      }`}
+                    >
+                      {CONTENT.ui.menu.skyLevels(index)}
                     </button>
                   ))}
                 </div>

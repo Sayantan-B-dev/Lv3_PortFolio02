@@ -12,6 +12,7 @@ import { setConsoleFunction } from "three";
 import type { MusicTrack } from "@/content/music";
 import { CONTENT } from "@/content/config";
 import { START_ROOM, type RoomId } from "@/content/rooms";
+import type { SpaceId } from "@/content/models";
 import { APPROACH_DISTANCE, ROAD_STOPS, getStop, type RoadStop } from "@/content/road";
 import { IntroOverlay } from "@/components/IntroOverlay";
 import { OptionsDialog } from "@/components/OptionsDialog";
@@ -189,6 +190,7 @@ export default function SceneRoot({ musicTracks }: SceneRootProps) {
   const [fov, setFov] = useState(DEFAULT_FOV);
   const [qualityOverride, setQualityOverride] =
     useState<QualityLevel | null>(null);
+  const [sky, setSky] = useState<SpaceId>("space1");
   const [recentreKey, setRecentreKey] = useState(0);
   const [mapOpen, setMapOpen] = useState(false);
 
@@ -452,6 +454,7 @@ export default function SceneRoot({ musicTracks }: SceneRootProps) {
                   focusedStopId={focusedStopId}
                   onOpenStop={openStop}
                   paused={paused}
+                  sky={sky}
                 />
                 <RoadControls
                   travelledRef={travelledRef}
@@ -700,6 +703,7 @@ export default function SceneRoot({ musicTracks }: SceneRootProps) {
               moveSpeed={moveSpeed}
               fov={fov}
               quality={quality}
+              sky={sky}
               coarsePointer={coarsePointer}
               cameraLookRef={cameraLookRef}
               musicTitle={music.track.title}
@@ -718,12 +722,14 @@ export default function SceneRoot({ musicTracks }: SceneRootProps) {
               onMoveSpeedChange={setMoveSpeed}
               onFovChange={setFov}
               onQualityChange={setQualityOverride}
+              onSkyChange={setSky}
               onRecentre={() => setRecentreKey((key) => key + 1)}
               onReset={() => {
                 setSensitivity(defaultSensitivity());
                 setMoveSpeed(defaultMoveSpeed());
                 setFov(DEFAULT_FOV);
                 setQualityOverride(null);
+                setSky("space1");
               }}
               onClose={handleCloseOptions}
             />

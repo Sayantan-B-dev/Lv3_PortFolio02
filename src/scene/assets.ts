@@ -538,6 +538,17 @@ async function loadEntry(entry: FileIndexEntry) {
 
 /** Throws when the file failed; the model/frame boundary turns that into a gap. */
 /** Null while the cache is empty (HMR re-evaluates this module mid-scene). */
+/**
+ * Loads a single model into the shared cache outside the intro gate. The sky
+ * backdrop uses this so the visitor can switch skies from the menu without a
+ * page reload.
+ */
+export async function ensureWorldModel(url: string): Promise<void> {
+  const resolved = resolveModelUrl(url);
+  if (modelCache.has(resolved)) return;
+  await loadModelWithProgress(resolved, () => {});
+}
+
 export function getModelScene(url: string) {
   url = resolveModelUrl(url);
   const scene = modelCache.get(url);

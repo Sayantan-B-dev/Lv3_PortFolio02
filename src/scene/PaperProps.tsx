@@ -1,11 +1,25 @@
 "use client";
 
 import { useFrame } from "@react-three/fiber";
-import { useMemo, useRef } from "react";
-import { Group, Matrix4, Quaternion, Vector3 } from "three";
+import { useEffect, useMemo, useRef } from "react";
+import {
+  BoxGeometry,
+  Color,
+  ConeGeometry,
+  CylinderGeometry,
+  Group,
+  InstancedMesh,
+  Matrix4,
+  MeshBasicMaterial,
+  MeshStandardMaterial,
+  Quaternion,
+  SphereGeometry,
+  Vector3,
+  type BufferGeometry,
+} from "three";
 import {
   CAMERA_START_ANGLE,
-  ROAD_BRANCHES,
+  GLOBE_RADIUS,
   ROAD_LATITUDE,
   ROAD_STOPS,
   ROAD_WIDTH,
@@ -16,9 +30,28 @@ import {
 import { facadeTexture } from "./paperTextures";
 
 const INK = "#181818";
-const PAPER = "#f2efe7";
-const PAPER_DARK = "#d8d4ca";
 const CHARCOAL = "#333331";
+
+const ROOF_COLORS = [
+  "#c0563f",
+  "#8e4b3a",
+  "#3d5a80",
+  "#5b6c5d",
+  "#7a5240",
+  "#4a4e69",
+  "#b5654a",
+  "#6d597a",
+];
+const FOLIAGE_COLORS = [
+  "#3f7d4e",
+  "#4f9358",
+  "#2f6b44",
+  "#6aa35b",
+  "#3d8b63",
+  "#7fb069",
+  "#5a9e4b",
+];
+const BUSH_COLORS = ["#4a8f52", "#5fa55b", "#3f7d4e", "#6db36a"];
 
 function seeded(seed: number) {
   let value = seed >>> 0;
@@ -28,260 +61,136 @@ function seeded(seed: number) {
   };
 }
 
-/**
- * Places an object on the globe with local Y along the surface normal, so
- * buildings and trees stand square to the ground instead of leaning.
- */
-function surfacePose(angle: number, latitude: number) {
-  const position = surfacePoint(angle, latitude);
+function nearStop(angle: number, side: 1 | -1, tolerance: number) {
+  return ROAD_STOPS.some(
+    (stop) =>
+      stop.side === side &&
+      Math.abs(wrapAngle(angle - stop.angle)) <= tolerance,
+  );
+}
+
+/** Surface frame: local Y is up, local Z runs along the road. */
+function surfaceQuaternion(angle: number, latitude: number) {
   const { up, forward } = surfaceBasis(angle, latitude);
   const upVector = new Vector3(...up);
   const forwardVector = new Vector3(...forward);
   const leftVector = new Vector3()
     .crossVectors(upVector, forwardVector)
     .normalize();
-  const quaternion = new Quaternion().setFromRotationMatrix(
+  return new Quaternion().setFromRotationMatrix(
     new Matrix4().makeBasis(leftVector, upVector, forwardVector),
   );
-  return { position, quaternion };
 }
 
-function nearBranch(angle: number, side: 1 | -1, tolerance: number) {
-  return ROAD_BRANCHES.some(
-    (branch) =>
-      branch.side === side &&
-      Math.abs(wrapAngle(angle - branch.angle)) <= tolerance,
+/**
+ * Builds one transform on the globe. `lift` moves the centre above the ground
+ * along the surface normal, so boxes sit on the ground and roofs sit on walls.
+ */
+function poseMatrix(
+  angle: number,
+  side: 1 | -1,
+  offset: number,
+  width: number,
+  height: number,
+  depth: number,
+  lift: number,
+  yaw = 0,
+) {
+  const latitude = ROAD_LATITUDE - (side * offset) / GLOBE_RADIUS;
+  const { up } = surfaceBasis(angle, latitude);
+  const [x, y, z] = surfacePoint(angle, latitude);
+  const position = new Vector3(x, y, z).addScaledVector(
+    new Vector3(...up),
+    lift,
+  );
+  const quaternion = surfaceQuaternion(angle, latitude);
+  if (yaw) quaternion.multiply(new Quaternion().setFromAxisAngle(UP, yaw));
+  return new Matrix4().compose(
+    position,
+    quaternion,
+    new Vector3(depth, height, width),
   );
 }
 
-function nearStop(angle: number, tolerance: number) {
-  return ROAD_STOPS.some(
-    (stop) => Math.abs(wrapAngle(angle - stop.angle)) <= tolerance,
-  );
+const UP = new Vector3(0, 1, 0);
+
+function createInstanced(
+  geometry: BufferGeometry,
+  material: MeshStandardMaterial | MeshBasicMaterial,
+  matrices: Matrix4[],
+  colors?: Color[],
+) {
+  const mesh = new InstancedMesh(geometry, material, matrices.length);
+  matrices.forEach((matrix, index) => mesh.setMatrixAt(index, matrix));
+  if (colors) colors.forEach((color, index) => mesh.setColorAt(index, color));
+  mesh.instanceMatrix.needsUpdate = true;
+  if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+  mesh.frustumCulled = false;
+  return mesh;
 }
 
-function Tree({
-  angle,
-  latitude,
-  scale,
-  variant,
-}: {
-  angle: number;
-  latitude: number;
-  scale: number;
-  variant: number;
-}) {
-  const pose = useMemo(() => surfacePose(angle, latitude), [angle, latitude]);
-  const pine = variant % 2 === 0;
-
-  return (
-    <group
-      position={pose.position}
-      quaternion={pose.quaternion}
-      scale={scale}
-    >
-      <mesh position={[0, 1.1, 0]}>
-        <cylinderGeometry args={[0.16, 0.22, 2.2, 7]} />
-        <meshStandardMaterial color="#3a3835" roughness={1} />
-      </mesh>
-      {pine ? (
-        <>
-          <mesh position={[0, 2.5, 0]}>
-            <coneGeometry args={[1.25, 2.6, 8]} />
-            <meshStandardMaterial color="#4a4844" roughness={1} />
-          </mesh>
-          <mesh position={[0, 3.8, 0]}>
-            <coneGeometry args={[0.95, 2.2, 8]} />
-            <meshStandardMaterial color="#5b5954" roughness={1} />
-          </mesh>
-        </>
-      ) : (
-        <>
-          <mesh position={[0, 2.8, 0]}>
-            <sphereGeometry args={[1.25, 12, 9]} />
-            <meshStandardMaterial color="#6f6d68" roughness={1} />
-          </mesh>
-          <mesh position={[0.75, 2.5, 0.2]}>
-            <sphereGeometry args={[0.78, 10, 8]} />
-            <meshStandardMaterial color="#5b5954" roughness={1} />
-          </mesh>
-          <mesh position={[-0.7, 2.6, -0.15]}>
-            <sphereGeometry args={[0.82, 10, 8]} />
-            <meshStandardMaterial color="#7c7a74" roughness={1} />
-          </mesh>
-        </>
-      )}
-    </group>
+function RoadMarkings({ chevrons }: { chevrons: number[] }) {
+  const white = useMemo(
+    () => new MeshBasicMaterial({ color: "#ffffff" }),
+    [],
   );
-}
-
-function Bush({
-  angle,
-  latitude,
-  scale,
-  variant,
-}: {
-  angle: number;
-  latitude: number;
-  scale: number;
-  variant: number;
-}) {
-  const pose = useMemo(() => surfacePose(angle, latitude), [angle, latitude]);
-  const color = variant % 3 === 0 ? "#4a4844" : variant % 3 === 1 ? "#5b5954" : "#6f6d68";
-
-  return (
-    <group
-      position={pose.position}
-      quaternion={pose.quaternion}
-      scale={scale}
-    >
-      <mesh position={[0, 0.42, 0]} scale={[1.15, 0.8, 0.95]}>
-        <sphereGeometry args={[0.62, 10, 7]} />
-        <meshStandardMaterial color={color} roughness={1} />
-      </mesh>
-      <mesh position={[0.5, 0.34, 0.18]} scale={[0.8, 0.72, 0.8]}>
-        <sphereGeometry args={[0.48, 9, 7]} />
-        <meshStandardMaterial color="#5b5954" roughness={1} />
-      </mesh>
-      <mesh position={[-0.42, 0.3, -0.2]} scale={[0.78, 0.68, 0.78]}>
-        <sphereGeometry args={[0.46, 9, 7]} />
-        <meshStandardMaterial color="#7c7a74" roughness={1} />
-      </mesh>
-    </group>
+  const yellow = useMemo(
+    () => new MeshBasicMaterial({ color: "#ffd75e" }),
+    [],
   );
-}
 
-function CityBuilding({
-  angle,
-  latitude,
-  width,
-  depth,
-  height,
-  variant,
-}: {
-  angle: number;
-  latitude: number;
-  width: number;
-  depth: number;
-  height: number;
-  variant: number;
-}) {
-  const pose = useMemo(() => surfacePose(angle, latitude), [angle, latitude]);
-  const facade = useMemo(() => facadeTexture(variant % 3), [variant]);
-  const antenna = variant % 2 === 0;
-  const tiered = variant % 3 === 0;
-  const mainHeight = tiered ? height * 0.76 : height;
-  const topHeight = tiered ? height * 0.24 : 0;
-
-  return (
-    <group position={pose.position} quaternion={pose.quaternion}>
-      <mesh position={[0, 0.15, 0]}>
-        <boxGeometry args={[width + 0.35, 0.3, depth + 0.35]} />
-        <meshBasicMaterial color={INK} />
-      </mesh>
-      <mesh position={[0, mainHeight / 2 + 0.2, 0]}>
-        <boxGeometry args={[width, mainHeight, depth]} />
-        <meshStandardMaterial map={facade} color="#ffffff" roughness={1} />
-      </mesh>
-      {tiered ? (
-        <mesh position={[0, mainHeight + topHeight / 2 + 0.2, 0]}>
-          <boxGeometry args={[width * 0.64, topHeight, depth * 0.64]} />
-          <meshStandardMaterial map={facade} color="#ffffff" roughness={1} />
-        </mesh>
-      ) : null}
-      <mesh position={[0, height + 0.45, 0]}>
-        <boxGeometry
-          args={[
-            (tiered ? width * 0.46 : width * 0.72),
-            0.5,
-            (tiered ? depth * 0.46 : depth * 0.72),
-          ]}
-        />
-        <meshBasicMaterial color={CHARCOAL} />
-      </mesh>
-      {antenna ? (
-        <mesh position={[width * 0.18, height + 1.8, 0]}>
-          <cylinderGeometry args={[0.06, 0.06, 2.4, 6]} />
-          <meshBasicMaterial color={INK} />
-        </mesh>
-      ) : (
-        <mesh position={[0, height + 1.1, 0]}>
-          <boxGeometry args={[width * 0.34, 0.9, depth * 0.34]} />
-          <meshBasicMaterial color={PAPER_DARK} />
-        </mesh>
-      )}
-    </group>
+  useEffect(
+    () => () => {
+      white.dispose();
+      yellow.dispose();
+    },
+    [white, yellow],
   );
-}
 
-function RoadMarkings({
-  crosswalks,
-  chevrons,
-  waypoints,
-}: {
-  crosswalks: number[];
-  chevrons: number[];
-  waypoints: number[];
-}) {
+  const crosswalks = useMemo(
+    () => ROAD_STOPS.map((stop) => stop.angle - 0.035),
+    [],
+  );
+
   return (
     <group>
       {crosswalks.map((angle, index) => {
-        const pose = surfacePose(angle, ROAD_LATITUDE);
+        const latitude = ROAD_LATITUDE;
+        const [x, y, z] = surfacePoint(angle, latitude);
+        const quaternion = surfaceQuaternion(angle, latitude);
         return (
           <group
             key={`crosswalk-${index}`}
-            position={pose.position}
-            quaternion={pose.quaternion}
+            position={[x, y, z]}
+            quaternion={quaternion}
           >
             {Array.from({ length: 6 }, (_, bar) => (
-              <mesh key={bar} position={[0, 0.06, (bar - 2.5) * 0.62]}>
+              <mesh key={bar} position={[0, 0.08, (bar - 2.5) * 0.62]} material={white}>
                 <boxGeometry args={[ROAD_WIDTH - 1.4, 0.025, 0.32]} />
-                <meshBasicMaterial color={PAPER} />
               </mesh>
             ))}
-            <mesh position={[0, 0.06, -2.2]}>
+            <mesh position={[0, 0.08, -2.2]} material={white}>
               <boxGeometry args={[ROAD_WIDTH - 1.4, 0.025, 0.16]} />
-              <meshBasicMaterial color={PAPER} />
             </mesh>
           </group>
         );
       })}
 
       {chevrons.map((angle, index) => {
-        const pose = surfacePose(angle, ROAD_LATITUDE);
+        const latitude = ROAD_LATITUDE;
+        const [x, y, z] = surfacePoint(angle, latitude);
+        const quaternion = surfaceQuaternion(angle, latitude);
         return (
           <group
             key={`chevron-${index}`}
-            position={pose.position}
-            quaternion={pose.quaternion}
+            position={[x, y, z]}
+            quaternion={quaternion}
           >
-            <mesh position={[-0.24, 0.06, 0]} rotation={[0, 0.55, 0]}>
+            <mesh position={[-0.24, 0.08, 0]} rotation={[0, 0.55, 0]} material={yellow}>
               <boxGeometry args={[0.16, 0.025, 0.86]} />
-              <meshBasicMaterial color={PAPER} />
             </mesh>
-            <mesh position={[0.24, 0.06, 0]} rotation={[0, -0.55, 0]}>
+            <mesh position={[0.24, 0.08, 0]} rotation={[0, -0.55, 0]} material={yellow}>
               <boxGeometry args={[0.16, 0.025, 0.86]} />
-              <meshBasicMaterial color={PAPER} />
-            </mesh>
-          </group>
-        );
-      })}
-
-      {waypoints.map((angle, index) => {
-        const pose = surfacePose(angle, ROAD_LATITUDE);
-        return (
-          <group
-            key={`waypoint-${index}`}
-            position={pose.position}
-            quaternion={pose.quaternion}
-          >
-            <mesh position={[0, 0.06, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-              <ringGeometry args={[0.95, 1.18, 28]} />
-              <meshBasicMaterial color={PAPER} />
-            </mesh>
-            <mesh position={[0, 0.062, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-              <circleGeometry args={[0.22, 16]} />
-              <meshBasicMaterial color={PAPER} />
             </mesh>
           </group>
         );
@@ -334,121 +243,301 @@ function Bird({
   );
 }
 
-export function PaperProps() {
-  const { trees, bushes, buildings, birds, crosswalks, chevrons, waypoints } =
-    useMemo(() => {
-      const random = seeded(503);
-      const treeList: {
-        angle: number;
-        latitude: number;
-        scale: number;
-        variant: number;
-      }[] = [];
-      for (let index = 0; index < 44; index += 1) {
-        const north = index % 2 === 0;
-        const angle = index * 2.399963 + 0.2;
-        const side: 1 | -1 = north ? -1 : 1;
-        if (nearBranch(angle, side, 0.09)) continue;
-        const latitude = north
-          ? ROAD_LATITUDE + 0.44 + random() * 0.46
-          : ROAD_LATITUDE - 0.44 - random() * 0.46;
-        treeList.push({
-          angle,
-          latitude,
-          scale: 0.85 + random() * 0.7,
-          variant: index,
-        });
+function City() {
+  const meshes = useMemo(() => {
+    const random = seeded(503);
+
+    const buildingMatrices: Matrix4[][] = [[], [], []];
+    const houseMatrices: Matrix4[][] = [[], [], []];
+    const buildingRoofMatrices: Matrix4[] = [];
+    const buildingRoofColors: Color[] = [];
+    const houseRoofMatrices: Matrix4[] = [];
+    const houseRoofColors: Color[] = [];
+    const pineTrunkMatrices: Matrix4[] = [];
+    const pineTopMatrices: Matrix4[] = [];
+    const roundTrunkMatrices: Matrix4[] = [];
+    const roundTopMatrices: Matrix4[] = [];
+    const roundTopColors: Color[] = [];
+    const bushMatrices: Matrix4[] = [];
+    const bushColors: Color[] = [];
+
+    const stopTolerance = 0.19;
+
+    // Verge greenery right beside the road.
+    for (const side of [1, -1] as const) {
+      const vergeCount = 112;
+      for (let index = 0; index < vergeCount; index += 1) {
+        const angle =
+          CAMERA_START_ANGLE + ((index + random() * 0.6) / vergeCount) * Math.PI * 2;
+        if (nearStop(angle, side, 0.16)) continue;
+        const offset = ROAD_WIDTH / 2 + 0.85 + random() * 0.35;
+        if (index % 3 === 0) {
+          const scale = 0.72 + random() * 0.45;
+          const matrix = poseMatrix(
+            angle,
+            side,
+            offset,
+            1,
+            1,
+            1,
+            0,
+            random() * Math.PI * 2,
+          ).scale(new Vector3(scale, scale, scale));
+          if (random() > 0.45) {
+            pineTrunkMatrices.push(matrix.clone());
+            pineTopMatrices.push(matrix.clone());
+          } else {
+            roundTrunkMatrices.push(matrix.clone());
+            roundTopMatrices.push(matrix.clone());
+            roundTopColors.push(
+              new Color(FOLIAGE_COLORS[Math.floor(random() * FOLIAGE_COLORS.length)]),
+            );
+          }
+        } else if (index % 3 === 1) {
+          const scale = 0.55 + random() * 0.45;
+          bushMatrices.push(
+            poseMatrix(angle, side, offset + random() * 0.4, 1, 1, 1, 0.2)
+              .scale(new Vector3(scale, scale * 0.85, scale)),
+          );
+          bushColors.push(
+            new Color(BUSH_COLORS[Math.floor(random() * BUSH_COLORS.length)]),
+          );
+        }
       }
 
-      const bushList: {
-        angle: number;
-        latitude: number;
-        scale: number;
-        variant: number;
-      }[] = [];
-      for (let index = 0; index < 52; index += 1) {
-        const north = index % 2 === 0;
-        const angle = index * 2.399963 + 0.9;
-        const side: 1 | -1 = north ? -1 : 1;
-        if (nearBranch(angle, side, 0.07) || nearStop(angle, 0.075)) continue;
-        const latitude = north
-          ? ROAD_LATITUDE + 0.27 + random() * 0.16
-          : ROAD_LATITUDE - 0.27 - random() * 0.16;
-        bushList.push({
-          angle,
-          latitude,
-          scale: 0.75 + random() * 0.55,
-          variant: index,
-        });
+      // First row: colourful houses.
+      const houseCount = 56;
+      for (let index = 0; index < houseCount; index += 1) {
+        const angle =
+          CAMERA_START_ANGLE + ((index + random() * 0.45) / houseCount) * Math.PI * 2;
+        if (nearStop(angle, side, stopTolerance)) continue;
+        const width = 2.6 + random() * 1.2;
+        const depth = 2.4 + random() * 1.0;
+        const height = 2.6 + random() * 1.6;
+        const offset = ROAD_WIDTH / 2 + 1.9 + depth / 2 + random() * 0.4;
+        const yaw = (random() - 0.5) * 0.14;
+        buildingVariantPush(houseMatrices, Math.floor(random() * 3), angle, side, offset, width, height, depth, height / 2, yaw);
+        const roofHeight = 1.1 + random() * 0.7;
+        houseRoofMatrices.push(
+          poseMatrix(angle, side, offset, width * 1.05, roofHeight, depth * 1.05, height, yaw),
+        );
+        houseRoofColors.push(
+          new Color(ROOF_COLORS[Math.floor(random() * ROOF_COLORS.length)]),
+        );
       }
 
-      const buildingList: {
-        angle: number;
-        latitude: number;
-        width: number;
-        depth: number;
-        height: number;
-        variant: number;
-      }[] = [];
-      for (let index = 0; index < 34; index += 1) {
-        const north = index % 2 === 0;
-        const side: 1 | -1 = north ? -1 : 1;
-        const angle = 0.12 + (index / 34) * 6.0 + random() * 0.08;
-        if (nearBranch(angle, side, 0.13)) continue;
-        buildingList.push({
-          angle,
-          latitude: north
-            ? ROAD_LATITUDE + 0.46 + random() * 0.12
-            : ROAD_LATITUDE - 0.46 - random() * 0.12,
-          width: 2.0 + random() * 1.4,
-          depth: 2.0 + random() * 1.4,
-          height: 6.5 + random() * 8.5,
-          variant: index,
-        });
+      // Second row: medium city blocks.
+      const cityCount = 46;
+      for (let index = 0; index < cityCount; index += 1) {
+        const angle =
+          CAMERA_START_ANGLE + ((index + 0.4 + random() * 0.35) / cityCount) * Math.PI * 2;
+        if (nearStop(angle, side, stopTolerance + 0.04)) continue;
+        const width = 3.2 + random() * 1.6;
+        const depth = 3.0 + random() * 1.4;
+        const height = 6.5 + random() * 8;
+        const offset = ROAD_WIDTH / 2 + 5.4 + depth / 2 + random() * 0.8;
+        const yaw = (random() - 0.5) * 0.1;
+        buildingVariantPush(buildingMatrices, Math.floor(random() * 3), angle, side, offset, width, height, depth, height / 2, yaw);
+        buildingRoofMatrices.push(
+          poseMatrix(angle, side, offset, width * 0.8, 0.45, depth * 0.8, height + 0.22, yaw),
+        );
+        buildingRoofColors.push(
+          new Color(ROOF_COLORS[Math.floor(random() * ROOF_COLORS.length)]),
+        );
       }
 
-      const birdList = Array.from({ length: 8 }, (_, index) => ({
-        offset: index * 0.52,
-        radius: 42 + (index % 4) * 3,
-        height: 17 + (index % 5) * 3.2,
-        speed: 0.14 + (index % 3) * 0.03,
-      }));
+      // Third row: taller skyline blocks with stepped tops.
+      const towerCount = 38;
+      for (let index = 0; index < towerCount; index += 1) {
+        const angle =
+          CAMERA_START_ANGLE + ((index + 0.25 + random() * 0.4) / towerCount) * Math.PI * 2;
+        if (nearStop(angle, side, stopTolerance + 0.05)) continue;
+        const width = 3.6 + random() * 1.8;
+        const depth = 3.6 + random() * 1.6;
+        const height = 11 + random() * 12;
+        const offset = ROAD_WIDTH / 2 + 9.6 + depth / 2 + random() * 1.2;
+        const yaw = (random() - 0.5) * 0.08;
+        const variant = Math.floor(random() * 3);
+        buildingVariantPush(buildingMatrices, variant, angle, side, offset, width, height, depth, height / 2, yaw);
+        buildingRoofMatrices.push(
+          poseMatrix(angle, side, offset, width * 0.76, 0.5, depth * 0.76, height + 0.25, yaw),
+        );
+        buildingRoofColors.push(
+          new Color(ROOF_COLORS[Math.floor(random() * ROOF_COLORS.length)]),
+        );
+        if (index % 3 === 0) {
+          const topHeight = height * 0.3;
+          buildingVariantPush(
+            buildingMatrices,
+            variant,
+            angle,
+            side,
+            offset,
+            width * 0.62,
+            topHeight,
+            depth * 0.62,
+            height + topHeight / 2,
+            yaw,
+          );
+        }
+      }
 
-      const crosswalkList = ROAD_STOPS.map((stop) => stop.angle - 0.035);
-      const chevronList = Array.from(
-        { length: 14 },
-        (_, index) =>
-          CAMERA_START_ANGLE + ((index + 0.5) / 14) * Math.PI * 2,
+      // Park belt behind the skyline.
+      for (let index = 0; index < 54; index += 1) {
+        const angle =
+          CAMERA_START_ANGLE + ((index + random() * 0.7) / 54) * Math.PI * 2;
+        const offset = ROAD_WIDTH / 2 + 15.5 + random() * 6;
+        const scale = 0.8 + random() * 0.65;
+        const matrix = poseMatrix(angle, side, offset, 1, 1, 1, 0, random() * Math.PI * 2).scale(
+          new Vector3(scale, scale, scale),
+        );
+        if (random() > 0.4) {
+          pineTrunkMatrices.push(matrix.clone());
+          pineTopMatrices.push(matrix.clone());
+        } else {
+          roundTrunkMatrices.push(matrix.clone());
+          roundTopMatrices.push(matrix.clone());
+          roundTopColors.push(
+            new Color(FOLIAGE_COLORS[Math.floor(random() * FOLIAGE_COLORS.length)]),
+          );
+        }
+      }
+    }
+
+    const geometries: BufferGeometry[] = [];
+    const materials: (MeshStandardMaterial | MeshBasicMaterial)[] = [];
+    const created: InstancedMesh[] = [];
+
+    const boxGeometry = new BoxGeometry(1, 1, 1);
+    const roofGeometry = new ConeGeometry(0.72, 1, 4);
+    roofGeometry.rotateY(Math.PI / 4);
+    roofGeometry.translate(0, 0.5, 0);
+    const pineTrunkGeometry = new CylinderGeometry(0.16, 0.22, 1.8, 6);
+    pineTrunkGeometry.translate(0, 0.9, 0);
+    const pineTopGeometry = new ConeGeometry(1.15, 2.7, 7);
+    pineTopGeometry.translate(0, 2.75, 0);
+    const roundTrunkGeometry = pineTrunkGeometry.clone();
+    const roundTopGeometry = new SphereGeometry(1.28, 10, 8);
+    roundTopGeometry.translate(0, 2.7, 0);
+    const bushGeometry = new SphereGeometry(0.62, 9, 7);
+    bushGeometry.translate(0, 0.42, 0);
+    geometries.push(
+      boxGeometry,
+      roofGeometry,
+      pineTrunkGeometry,
+      pineTopGeometry,
+      roundTrunkGeometry,
+      roundTopGeometry,
+      bushGeometry,
+    );
+
+    for (let variant = 0; variant < 6; variant += 1) {
+      const material = new MeshStandardMaterial({
+        map: facadeTexture(variant),
+        roughness: 0.92,
+        metalness: 0,
+      });
+      materials.push(material);
+      const lists =
+        variant < 3
+          ? buildingMatrices[variant]
+          : houseMatrices[variant - 3];
+      if (lists.length > 0) {
+        created.push(createInstanced(boxGeometry, material, lists));
+      }
+    }
+
+    const roofMaterial = new MeshStandardMaterial({ roughness: 1 });
+    materials.push(roofMaterial);
+    if (houseRoofMatrices.length > 0) {
+      created.push(
+        createInstanced(roofGeometry, roofMaterial, houseRoofMatrices, houseRoofColors),
       );
-      const waypointList = ROAD_BRANCHES.map((branch) => branch.angle);
+    }
+    if (buildingRoofMatrices.length > 0) {
+      created.push(
+        createInstanced(boxGeometry, roofMaterial, buildingRoofMatrices, buildingRoofColors),
+      );
+    }
 
-      return {
-        trees: treeList,
-        bushes: bushList,
-        buildings: buildingList,
-        birds: birdList,
-        crosswalks: crosswalkList,
-        chevrons: chevronList,
-        waypoints: waypointList,
-      };
-    }, []);
+    const trunkMaterial = new MeshStandardMaterial({ color: "#6b4a35", roughness: 1 });
+    const foliageMaterial = new MeshStandardMaterial({ roughness: 1 });
+    const pineMaterial = new MeshStandardMaterial({ color: "#2f6b44", roughness: 1 });
+    const bushMaterial = new MeshStandardMaterial({ roughness: 1 });
+    materials.push(trunkMaterial, foliageMaterial, pineMaterial, bushMaterial);
+
+    if (pineTrunkMatrices.length > 0) {
+      created.push(createInstanced(pineTrunkGeometry, trunkMaterial, pineTrunkMatrices));
+      created.push(createInstanced(pineTopGeometry, pineMaterial, pineTopMatrices));
+    }
+    if (roundTrunkMatrices.length > 0) {
+      created.push(createInstanced(roundTrunkGeometry, trunkMaterial, roundTrunkMatrices));
+      created.push(
+        createInstanced(roundTopGeometry, foliageMaterial, roundTopMatrices, roundTopColors),
+      );
+    }
+    if (bushMatrices.length > 0) {
+      created.push(createInstanced(bushGeometry, bushMaterial, bushMatrices, bushColors));
+    }
+
+    return { created, geometries, materials };
+  }, []);
+
+  useEffect(
+    () => () => {
+      for (const mesh of meshes.created) mesh.dispose();
+      for (const geometry of meshes.geometries) geometry.dispose();
+      for (const material of meshes.materials) material.dispose();
+    },
+    [meshes],
+  );
 
   return (
     <group>
-      <RoadMarkings
-        crosswalks={crosswalks}
-        chevrons={chevrons}
-        waypoints={waypoints}
-      />
-      {trees.map((tree, index) => (
-        <Tree key={`tree-${index}`} {...tree} />
+      {meshes.created.map((mesh, index) => (
+        <primitive key={index} object={mesh} />
       ))}
-      {bushes.map((bush, index) => (
-        <Bush key={`bush-${index}`} {...bush} />
-      ))}
-      {buildings.map((building, index) => (
-        <CityBuilding key={`building-${index}`} {...building} />
-      ))}
+    </group>
+  );
+}
+
+function buildingVariantPush(
+  lists: Matrix4[][],
+  variant: number,
+  angle: number,
+  side: 1 | -1,
+  offset: number,
+  width: number,
+  height: number,
+  depth: number,
+  lift: number,
+  yaw: number,
+) {
+  lists[variant].push(
+    poseMatrix(angle, side, offset, width, height, depth, lift, yaw),
+  );
+}
+
+export function PaperProps() {
+  const { chevrons, birds } = useMemo(() => {
+    const chevronList = Array.from(
+      { length: 14 },
+      (_, index) =>
+        CAMERA_START_ANGLE + ((index + 0.5) / 14) * Math.PI * 2,
+    );
+    const birdList = Array.from({ length: 10 }, (_, index) => ({
+      offset: index * 0.42,
+      radius: 42 + (index % 4) * 3,
+      height: 17 + (index % 5) * 3.2,
+      speed: 0.14 + (index % 3) * 0.03,
+    }));
+    return { chevrons: chevronList, birds: birdList };
+  }, []);
+
+  return (
+    <group>
+      <RoadMarkings chevrons={chevrons} />
+      <City />
       {birds.map((bird, index) => (
         <Bird key={`bird-${index}`} {...bird} />
       ))}

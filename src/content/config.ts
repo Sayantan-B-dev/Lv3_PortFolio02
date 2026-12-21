@@ -86,6 +86,8 @@ const UI = {
       balanced: "Balanced",
       high: "High",
     },
+    sky: "Sky",
+    skyLevels: (index: number) => `Sky ${index + 1}`,
     recentre: "Recentre view",
     reset: "Reset",
     resume: "Download résumé",

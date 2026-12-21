@@ -15,15 +15,12 @@ import {
   CAMERA_START_ANGLE,
   EYE_HEIGHT,
   GLOBE_RADIUS,
-  MAX_LATERAL,
   RING_RADIUS,
   ROAD_LATITUDE,
   ROAD_STOPS,
-  branchAt,
   clampLateral,
   nearestStop,
   stopSignAnchor,
-  travelDelta,
 } from "@/content/road";
 import type { RoomId } from "@/content/rooms";
 
@@ -126,8 +123,6 @@ export function RoadControls({
   const verticalOffsetRef = useRef(0);
   const verticalVelocityRef = useRef(0);
   const eyeHeightRef = useRef(EYE_HEIGHT);
-  const branchBlendRef = useRef(0);
-  const lastBranchSideRef = useRef<1 | -1>(1);
 
   const supportsPointerLock = useMemo(
     () =>
@@ -147,10 +142,6 @@ export function RoadControls({
   const rightVec = useMemo(() => new Vector3(), []);
   const upVec = useMemo(() => new Vector3(), []);
   const backVec = useMemo(() => new Vector3(), []);
-  const tangentVec = useMemo(() => new Vector3(), []);
-  const branchDirVec = useMemo(() => new Vector3(), []);
-  const camForwardVec = useMemo(() => new Vector3(), []);
-  const camRightVec = useMemo(() => new Vector3(), []);
 
   useEffect(() => {
     pausedRef.current = paused;
@@ -406,133 +397,47 @@ export function RoadControls({
     const startTravelled = travelledRef.current;
     const startLateral = lateralRef.current;
 
-    let travelled = startTravelled;
-    let lateral = startLateral;
-
-    const currentSide: 1 | -1 = lateral >= 0 ? 1 : -1;
-    const currentBranch =
-      Math.abs(lateral) > MAX_LATERAL
-        ? branchAt(travelled, currentSide, 0.6)
-        : null;
-    if (currentBranch) lastBranchSideRef.current = currentBranch.side;
-    branchBlendRef.current = MathUtils.damp(
-      branchBlendRef.current,
-      currentBranch ? 1 : 0,
-      8,
-      step,
-    );
-
-    const movementTheta = CAMERA_START_ANGLE + travelled / RING_RADIUS;
-    const movementSin = Math.sin(movementTheta);
-    const movementCos = Math.cos(movementTheta);
-    const movementLatitude = ROAD_LATITUDE - lateral / GLOBE_RADIUS;
-    const movementCosLat = Math.cos(movementLatitude);
-    const movementSinLat = Math.sin(movementLatitude);
-    const movementUpX = movementCosLat * movementSin;
-    const movementUpY = movementSinLat;
-    const movementUpZ = movementCosLat * movementCos;
-    const movementRightX = movementSinLat * movementSin;
-    const movementRightY = -movementCosLat;
-    const movementRightZ = movementSinLat * movementCos;
-
-    upVec.set(movementUpX, movementUpY, movementUpZ);
-    rightVec.set(movementRightX, movementRightY, movementRightZ);
-    tangentVec.set(movementCos, 0, -movementSin);
-    branchDirVec.copy(rightVec).multiplyScalar(lastBranchSideRef.current);
-    camForwardVec
-      .copy(tangentVec)
-      .multiplyScalar(1 - branchBlendRef.current)
-      .addScaledVector(branchDirVec, branchBlendRef.current);
-    if (camForwardVec.lengthSq() < 1e-6) camForwardVec.copy(tangentVec);
-    else camForwardVec.normalize();
-    camRightVec.crossVectors(camForwardVec, upVec).normalize();
+    const travelled = startTravelled;
+    const lateral = startLateral;
 
     if (!pausedRef.current && (forwardInput || strafeInput)) {
-      const localForward = forwardInput * cosYaw + strafeInput * sinYaw;
-      const localRight = -forwardInput * sinYaw + strafeInput * cosYaw;
+      const tangent = forwardInput * cosYaw + strafeInput * sinYaw;
+      const sideways = -forwardInput * sinYaw + strafeInput * cosYaw;
       const distance =
         moveSpeed * sprint * (crouching ? CROUCH_MULTIPLIER : 1) * step;
-      const moveX =
-        camForwardVec.x * localForward + camRightVec.x * localRight;
-      const moveY =
-        camForwardVec.y * localForward + camRightVec.y * localRight;
-      const moveZ =
-        camForwardVec.z * localForward + camRightVec.z * localRight;
-      const deltaT = moveX * movementCos + moveZ * -movementSin;
-      const deltaL =
-        moveX * movementRightX +
-        moveY * movementRightY +
-        moveZ * movementRightZ;
 
-      let nextTravelled = travelled + deltaT * distance;
-      let nextLateral = lateral + deltaL * distance;
-      const nextSide: 1 | -1 = nextLateral >= 0 ? 1 : -1;
-      const absLateral = Math.abs(nextLateral);
-
-      if (absLateral > MAX_LATERAL) {
-        const branch =
-          branchAt(nextTravelled, nextSide, 0.8) ??
-          (currentBranch && currentBranch.side === nextSide
-            ? currentBranch
-            : null);
-        if (branch) {
-          const clampedAbs = Math.min(
-            MAX_LATERAL + branch.length,
-            absLateral,
-          );
-          const halfWidth = Math.max(0, branch.width / 2 - 0.25);
-          const offset = travelDelta(branch.distance, nextTravelled);
-          nextTravelled = branch.distance + clamp(offset, -halfWidth, halfWidth);
-          nextLateral = nextSide * clampedAbs;
-        } else {
-          nextLateral = clampLateral(nextLateral);
-        }
-      } else {
-        nextLateral = clampLateral(nextLateral);
-      }
-
-      travelled = nextTravelled;
-      lateral = nextLateral;
-      travelledRef.current = travelled;
-      lateralRef.current = lateral;
+      travelledRef.current += tangent * distance;
+      lateralRef.current = clampLateral(
+        lateralRef.current + sideways * distance,
+      );
     }
 
     const theta = CAMERA_START_ANGLE + travelled / RING_RADIUS;
+    const cosLat = Math.cos(ROAD_LATITUDE);
+    const sinLat = Math.sin(ROAD_LATITUDE);
     const sin = Math.sin(theta);
     const cos = Math.cos(theta);
-    const latitude = ROAD_LATITUDE - lateral / GLOBE_RADIUS;
-    const cosLat = Math.cos(latitude);
-    const sinLat = Math.sin(latitude);
+
+    const baseX = RING_RADIUS * sin;
+    const baseY = GLOBE_RADIUS * sinLat;
+    const baseZ = RING_RADIUS * cos;
     const upX = cosLat * sin;
     const upY = sinLat;
     const upZ = cosLat * cos;
     const rightX = sinLat * sin;
     const rightY = -cosLat;
     const rightZ = sinLat * cos;
-    const baseX = GLOBE_RADIUS * cosLat * sin;
-    const baseY = GLOBE_RADIUS * sinLat;
-    const baseZ = GLOBE_RADIUS * cosLat * cos;
 
     camera.position.set(
-      baseX + upX * eyeHeight,
-      baseY + upY * eyeHeight,
-      baseZ + upZ * eyeHeight,
+      baseX + rightX * lateral + upX * eyeHeight,
+      baseY + rightY * lateral + upY * eyeHeight,
+      baseZ + rightZ * lateral + upZ * eyeHeight,
     );
 
     rightVec.set(rightX, rightY, rightZ);
     upVec.set(upX, upY, upZ);
-    tangentVec.set(cos, 0, -sin);
-    branchDirVec.copy(rightVec).multiplyScalar(lastBranchSideRef.current);
-    const blend = branchBlendRef.current;
-    camForwardVec
-      .copy(tangentVec)
-      .multiplyScalar(1 - blend)
-      .addScaledVector(branchDirVec, blend);
-    if (camForwardVec.lengthSq() < 1e-6) camForwardVec.copy(tangentVec);
-    else camForwardVec.normalize();
-    camRightVec.crossVectors(camForwardVec, upVec).normalize();
-    backVec.copy(camForwardVec).multiplyScalar(-1);
-    basis.makeBasis(camRightVec, upVec, backVec);
+    backVec.set(-cos, 0, sin);
+    basis.makeBasis(rightVec, upVec, backVec);
     baseQuaternion.setFromRotationMatrix(basis);
     yawQuaternion.setFromAxisAngle(UP_LOCAL, yaw);
     pitchQuaternion.setFromAxisAngle(RIGHT_LOCAL, pitchRef.current);
@@ -590,7 +495,7 @@ export function RoadControls({
         makeDefault
         fov={fov}
         near={0.08}
-        far={900}
+        far={4000}
       />
 
       {supportsPointerLock ? (

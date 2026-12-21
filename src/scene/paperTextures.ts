@@ -111,7 +111,7 @@ export function paperTexture() {
   return texture;
 }
 
-/** The planet itself: paper continents and faint ink grid lines. */
+/** The planet: blue paper oceans, green continents and soft grid lines. */
 export function globeTexture() {
   const cached = cache.get("globe");
   if (cached) return cached;
@@ -119,10 +119,19 @@ export function globeTexture() {
   const width = 1024;
   const height = 512;
   const { canvas, context } = createCanvas(width, height);
-  paperFill(context, width, height, "#8f8d86", 23);
+  paperFill(context, width, height, "#3b82b8", 23);
 
-  // Paper-cut polar caps.
-  context.fillStyle = "#f2efe7";
+  // Soft bands give the water depth without a realistic map.
+  const seaGradient = context.createLinearGradient(0, 0, 0, height);
+  seaGradient.addColorStop(0, "rgba(21, 68, 120, 0.55)");
+  seaGradient.addColorStop(0.35, "rgba(47, 127, 184, 0.1)");
+  seaGradient.addColorStop(0.65, "rgba(47, 127, 184, 0.1)");
+  seaGradient.addColorStop(1, "rgba(21, 68, 120, 0.55)");
+  context.fillStyle = seaGradient;
+  context.fillRect(0, 0, width, height);
+
+  // White polar caps.
+  context.fillStyle = "#f7f5ef";
   context.beginPath();
   context.moveTo(0, 0);
   context.lineTo(width, 0);
@@ -140,7 +149,7 @@ export function globeTexture() {
   context.closePath();
   context.fill();
 
-  context.strokeStyle = "rgba(24, 24, 24, 0.13)";
+  context.strokeStyle = "rgba(255, 255, 255, 0.12)";
   context.lineWidth = 1;
   for (let x = 0; x <= width; x += 64) {
     context.beginPath();
@@ -157,6 +166,7 @@ export function globeTexture() {
 
   const random = seeded(97);
   const blobs = 17;
+  const landPalette = ["#7fb069", "#5a9e4b", "#94c973", "#6aa35b", "#8abf6a"];
 
   for (let index = 0; index < blobs; index += 1) {
     const cx = random() * width;
@@ -183,18 +193,18 @@ export function globeTexture() {
       context.fillStyle = fill;
       context.fill();
       if (stroke) {
-        context.strokeStyle = "rgba(24, 24, 24, 0.42)";
+        context.strokeStyle = "rgba(22, 48, 32, 0.45)";
         context.lineWidth = 3;
         context.stroke();
       }
     };
 
-    drawBlob(5, 7, "rgba(24, 24, 24, 0.18)");
-    drawBlob(0, 0, "#e4e0d5", true);
+    drawBlob(5, 7, "rgba(12, 36, 60, 0.25)");
+    drawBlob(0, 0, landPalette[index % landPalette.length], true);
 
-    // A cut-paper river cutting through each landmass.
-    context.strokeStyle = "rgba(24, 24, 24, 0.2)";
-    context.lineWidth = 2;
+    // A bright river cutting through each landmass.
+    context.strokeStyle = "rgba(122, 196, 232, 0.85)";
+    context.lineWidth = 3;
     context.beginPath();
     context.moveTo(cx - radius * 0.5, cy - radius * 0.2);
     context.quadraticCurveTo(
@@ -206,12 +216,12 @@ export function globeTexture() {
     context.stroke();
   }
 
-  // A handful of cut-paper mountain triangles.
-  for (let index = 0; index < 32; index += 1) {
+  // Colourful mountain triangles.
+  for (let index = 0; index < 40; index += 1) {
     const x = random() * width;
     const y = 90 + random() * (height - 180);
-    const size = 10 + random() * 26;
-    context.fillStyle = "rgba(24, 24, 24, 0.22)";
+    const size = 10 + random() * 24;
+    context.fillStyle = index % 3 === 0 ? "#a8a29a" : "#5b8c4a";
     context.beginPath();
     context.moveTo(x, y);
     context.lineTo(x + size, y);
@@ -225,21 +235,20 @@ export function globeTexture() {
   return texture;
 }
 
-/** Tiled road surface: paper, dark edges and a dashed centre line. */
+/** Tiled road surface: warm asphalt, white edges and a yellow centre line. */
 export function roadTexture() {
   const cached = cache.get("road");
   if (cached) return cached;
 
   const size = 256;
   const { canvas, context } = createCanvas(size, size);
-  paperFill(context, size, size, "#464643", 41);
+  paperFill(context, size, size, "#58554f", 41);
 
   const random = seeded(53);
 
-  // Fine aggregate and worn tyre bands make the surface read as asphalt.
   for (let index = 0; index < 420; index += 1) {
-    const shade = 255 - Math.round(random() * 50);
-    context.fillStyle = `rgba(${shade}, ${shade}, ${shade}, ${0.05 + random() * 0.08})`;
+    const tone = 90 + Math.round(random() * 70);
+    context.fillStyle = `rgba(${tone}, ${tone - 4}, ${tone - 12}, ${0.06 + random() * 0.1})`;
     const dot = 0.7 + random() * 1.4;
     context.fillRect(random() * size, random() * size, dot, dot);
   }
@@ -248,7 +257,6 @@ export function roadTexture() {
   context.fillRect(0, 74, size, 22);
   context.fillRect(0, size - 96, size, 22);
 
-  // Cracks.
   context.strokeStyle = "rgba(12, 12, 12, 0.38)";
   context.lineWidth = 1.2;
   for (let index = 0; index < 7; index += 1) {
@@ -261,16 +269,15 @@ export function roadTexture() {
     context.stroke();
   }
 
-  // White edge lines and a dashed centre line.
-  context.fillStyle = "#f2efe7";
+  context.fillStyle = "#f7f5ef";
   context.fillRect(0, 12, size, 6);
   context.fillRect(0, size - 18, size, 6);
+  context.fillStyle = "#ffd75e";
   for (let x = 0; x < size; x += 64) {
     context.fillRect(x + 8, size / 2 - 4, 40, 8);
   }
 
-  // Thin ink borders keep the paper-cut edge crisp against the globe.
-  context.fillStyle = INK;
+  context.fillStyle = "#2a2927";
   context.fillRect(0, 0, size, 4);
   context.fillRect(0, size - 4, size, 4);
 
@@ -279,37 +286,63 @@ export function roadTexture() {
   return texture;
 }
 
-/** Window grid for city buildings, cached per variant. */
+/** Colourful window grid, cached per variant. 0-2 city blocks, 3-5 houses. */
+const FACADE_PALETTE = [
+  { wall: "#b5563f", trim: "#7d3a2b", window: "#35506b", lit: "#ffe08a" },
+  { wall: "#5b7fa6", trim: "#3d5a80", window: "#2c3e54", lit: "#ffd75e" },
+  { wall: "#d9b382", trim: "#a97f52", window: "#41586b", lit: "#fff0b3" },
+  { wall: "#8fc7b8", trim: "#5c9c8d", window: "#3c5a66", lit: "#ffe9a8" },
+  { wall: "#e6c877", trim: "#b59444", window: "#4a5a6e", lit: "#fff2c2" },
+  { wall: "#e08c7a", trim: "#b06252", window: "#3f5068", lit: "#ffe6a3" },
+];
+
 export function facadeTexture(variant: number) {
   const key = `facade:${variant}`;
   const cached = cache.get(key);
   if (cached) return cached;
 
+  const palette = FACADE_PALETTE[((variant % 6) + 6) % 6];
+  const house = variant >= 3;
   const width = 256;
   const height = 512;
   const { canvas, context } = createCanvas(width, height);
-  paperFill(context, width, height, "#d8d4ca", 71 + variant * 13);
+  paperFill(context, width, height, palette.wall, 71 + variant * 13);
 
-  context.strokeStyle = "rgba(24, 24, 24, 0.35)";
-  context.lineWidth = 3;
-  context.strokeRect(6, 6, width - 12, height - 12);
+  context.strokeStyle = palette.trim;
+  context.lineWidth = 6;
+  context.strokeRect(4, 4, width - 8, height - 8);
 
-  const columns = 4;
-  const rows = 9;
-  const cellWidth = (width - 36) / columns;
-  const cellHeight = (height - 36) / rows;
+  const columns = house ? 3 : 4;
+  const rows = house ? 4 : 9;
+  const topInset = house ? 70 : 22;
+  const cellWidth = (width - 40) / columns;
+  const cellHeight = (height - topInset - 30) / rows;
 
   for (let row = 0; row < rows; row += 1) {
     for (let column = 0; column < columns; column += 1) {
-      const lit = (row * 7 + column * 5 + variant * 3) % 5 === 0;
-      context.fillStyle = lit ? "#f2efe7" : "#5b5954";
-      const x = 18 + column * cellWidth + cellWidth * 0.16;
-      const y = 18 + row * cellHeight + cellHeight * 0.16;
-      context.fillRect(x, y, cellWidth * 0.68, cellHeight * 0.68);
-      context.strokeStyle = "rgba(24, 24, 24, 0.28)";
-      context.lineWidth = 1.5;
-      context.strokeRect(x, y, cellWidth * 0.68, cellHeight * 0.68);
+      const lit = (row * 7 + column * 5 + variant * 3) % 4 === 0;
+      context.fillStyle = lit ? palette.lit : palette.window;
+      const x = 20 + column * cellWidth + cellWidth * 0.18;
+      const y = topInset + row * cellHeight + cellHeight * 0.16;
+      const w = cellWidth * 0.64;
+      const h = cellHeight * 0.66;
+      context.fillRect(x, y, w, h);
+      context.strokeStyle = palette.trim;
+      context.lineWidth = 2;
+      context.strokeRect(x, y, w, h);
+      context.fillStyle = palette.trim;
+      context.fillRect(x + w / 2 - 1, y, 2, h);
     }
+  }
+
+  if (house) {
+    // A small door on the ground floor makes houses read as homes.
+    context.fillStyle = palette.trim;
+    context.fillRect(width / 2 - 24, height - 78, 48, 78);
+    context.fillStyle = palette.lit;
+    context.beginPath();
+    context.arc(width / 2 + 12, height - 38, 4, 0, Math.PI * 2);
+    context.fill();
   }
 
   const texture = finish(canvas);
@@ -335,7 +368,10 @@ export function posterTexture(
   const { canvas, context } = createCanvas(width, height);
   paperFill(context, width, height, "#f4f1ea", 61 + index * 17);
 
-  context.strokeStyle = INK;
+  const accents = ["#e05a47", "#3d7ea6", "#4f9d5f", "#e0a13d", "#7a5ca8"];
+  const accent = accents[index % accents.length];
+
+  context.strokeStyle = accent;
   context.lineWidth = 12;
   context.strokeRect(6, 6, width - 12, height - 12);
 
@@ -381,7 +417,7 @@ export function posterTexture(
     context.fill();
   }
 
-  context.fillStyle = INK;
+  context.fillStyle = accent;
   context.font = `700 40px ${FONT}`;
   context.textAlign = "left";
   context.textBaseline = "top";
@@ -419,11 +455,22 @@ export function signTexture(number: number, title: string, eyebrow: string) {
   const { canvas, context } = createCanvas(width, height);
   paperFill(context, width, height, "#f4f1ea", 131 + number * 7);
 
-  context.strokeStyle = INK;
+  const accents = [
+    "#e05a47",
+    "#3d7ea6",
+    "#4f9d5f",
+    "#e0a13d",
+    "#7a5ca8",
+    "#2f9d94",
+    "#d95f76",
+  ];
+  const accent = accents[(number - 1) % accents.length];
+
+  context.strokeStyle = accent;
   context.lineWidth = 16;
   context.strokeRect(8, 8, width - 16, height - 16);
 
-  context.fillStyle = INK;
+  context.fillStyle = accent;
   context.fillRect(28, 28, 236, height - 56);
 
   context.fillStyle = "#f4f1ea";
