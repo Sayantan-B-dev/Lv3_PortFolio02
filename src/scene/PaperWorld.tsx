@@ -18,6 +18,7 @@ import {
 import {
   GLOBE_RADIUS,
   LOOP_LENGTH,
+  ROAD_BRANCHES,
   ROAD_LATITUDE,
   ROAD_STOPS,
   ROAD_WIDTH,
@@ -27,6 +28,7 @@ import {
   stopSignAnchor,
   stopSurface,
   surfaceBasis,
+  type RoadBranch,
   type RoadStop,
 } from "@/content/road";
 import type { RoomId } from "@/content/rooms";
@@ -86,6 +88,48 @@ function buildBand(
   return geometry;
 }
 
+function buildBranchGeometry(branch: RoadBranch) {
+  const positions: number[] = [];
+  const uvs: number[] = [];
+  const indices: number[] = [];
+  const segments = 14;
+  const radius = GLOBE_RADIUS + ROAD_LIFT + 0.014;
+  const startLat = ROAD_LATITUDE - branch.side * ROAD_HALF_LAT;
+  const endLat = startLat - branch.side * (branch.length / GLOBE_RADIUS);
+
+  for (let segment = 0; segment <= segments; segment += 1) {
+    const t = segment / segments;
+    const lat = startLat + (endLat - startLat) * t;
+    const cosLat = Math.cos(lat);
+    const halfAngle = branch.width / 2 / (GLOBE_RADIUS * cosLat);
+
+    for (let edge = 0; edge <= 1; edge += 1) {
+      const angle = branch.angle + (edge === 0 ? -halfAngle : halfAngle);
+      positions.push(
+        radius * cosLat * Math.sin(angle),
+        radius * Math.sin(lat),
+        radius * cosLat * Math.cos(angle),
+      );
+      uvs.push(t * (branch.length / 6), edge);
+    }
+  }
+
+  for (let segment = 0; segment < segments; segment += 1) {
+    const a = segment * 2;
+    const b = a + 1;
+    const c = a + 2;
+    const d = a + 3;
+    indices.push(a, b, c, b, d, c);
+  }
+
+  const geometry = new BufferGeometry();
+  geometry.setAttribute("position", new Float32BufferAttribute(positions, 3));
+  geometry.setAttribute("uv", new Float32BufferAttribute(uvs, 2));
+  geometry.setIndex(indices);
+  geometry.computeVertexNormals();
+  return geometry;
+}
+
 function Globe() {
   const sphere = useMemo(
     () => new SphereGeometry(GLOBE_RADIUS, 128, 96),
@@ -119,6 +163,10 @@ function Globe() {
         GLOBE_RADIUS + ROAD_LIFT + 0.008,
         ROAD_UV_REPEAT,
       ),
+    [],
+  );
+  const branches = useMemo(
+    () => ROAD_BRANCHES.map((branch) => buildBranchGeometry(branch)),
     [],
   );
 
@@ -155,11 +203,21 @@ function Globe() {
       road.dispose();
       edgeNorth.dispose();
       edgeSouth.dispose();
+      for (const branch of branches) branch.dispose();
       globeMaterial.dispose();
       roadMaterial.dispose();
       edgeMaterial.dispose();
     },
-    [edgeMaterial, edgeNorth, edgeSouth, globeMaterial, road, roadMaterial, sphere],
+    [
+      branches,
+      edgeMaterial,
+      edgeNorth,
+      edgeSouth,
+      globeMaterial,
+      road,
+      roadMaterial,
+      sphere,
+    ],
   );
 
   return (
@@ -168,6 +226,9 @@ function Globe() {
       <mesh geometry={road} material={roadMaterial} />
       <mesh geometry={edgeNorth} material={edgeMaterial} />
       <mesh geometry={edgeSouth} material={edgeMaterial} />
+      {branches.map((geometry, index) => (
+        <mesh key={index} geometry={geometry} material={roadMaterial} />
+      ))}
     </group>
   );
 }
