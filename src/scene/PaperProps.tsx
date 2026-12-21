@@ -4,6 +4,7 @@ import { useFrame } from "@react-three/fiber";
 import { useMemo, useRef } from "react";
 import { Group, Matrix4, Quaternion, Vector3 } from "three";
 import {
+  CAMERA_START_ANGLE,
   GLOBE_RADIUS,
   ROAD_BRANCHES,
   ROAD_LATITUDE,
@@ -277,6 +278,82 @@ function ParkedCar({
   );
 }
 
+function RoadMarkings({
+  crosswalks,
+  chevrons,
+  waypoints,
+}: {
+  crosswalks: number[];
+  chevrons: number[];
+  waypoints: number[];
+}) {
+  return (
+    <group>
+      {crosswalks.map((angle, index) => {
+        const pose = surfacePose(angle, ROAD_LATITUDE);
+        return (
+          <group
+            key={`crosswalk-${index}`}
+            position={pose.position}
+            quaternion={pose.quaternion}
+          >
+            {Array.from({ length: 6 }, (_, bar) => (
+              <mesh key={bar} position={[0, 0.06, (bar - 2.5) * 0.62]}>
+                <boxGeometry args={[ROAD_WIDTH - 1.4, 0.025, 0.32]} />
+                <meshBasicMaterial color={PAPER} />
+              </mesh>
+            ))}
+            <mesh position={[0, 0.06, -2.2]}>
+              <boxGeometry args={[ROAD_WIDTH - 1.4, 0.025, 0.16]} />
+              <meshBasicMaterial color={PAPER} />
+            </mesh>
+          </group>
+        );
+      })}
+
+      {chevrons.map((angle, index) => {
+        const pose = surfacePose(angle, ROAD_LATITUDE);
+        return (
+          <group
+            key={`chevron-${index}`}
+            position={pose.position}
+            quaternion={pose.quaternion}
+          >
+            <mesh position={[-0.24, 0.06, 0]} rotation={[0, 0.55, 0]}>
+              <boxGeometry args={[0.16, 0.025, 0.86]} />
+              <meshBasicMaterial color={PAPER} />
+            </mesh>
+            <mesh position={[0.24, 0.06, 0]} rotation={[0, -0.55, 0]}>
+              <boxGeometry args={[0.16, 0.025, 0.86]} />
+              <meshBasicMaterial color={PAPER} />
+            </mesh>
+          </group>
+        );
+      })}
+
+      {waypoints.map((angle, index) => {
+        const pose = surfacePose(angle, ROAD_LATITUDE);
+        return (
+          <group
+            key={`waypoint-${index}`}
+            position={pose.position}
+            quaternion={pose.quaternion}
+          >
+            <mesh position={[0, 0.06, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+              <ringGeometry args={[0.95, 1.18, 28]} />
+              <meshBasicMaterial color={PAPER} />
+            </mesh>
+            <mesh position={[0, 0.062, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+              <circleGeometry args={[0.22, 16]} />
+              <meshBasicMaterial color={PAPER} />
+            </mesh>
+          </group>
+        );
+      })}
+    </group>
+  );
+}
+
 function Bird({
   offset,
   radius,
@@ -322,7 +399,7 @@ function Bird({
 }
 
 export function PaperProps() {
-  const { trees, bushes, buildings, cars, birds } =
+  const { trees, bushes, buildings, cars, birds, crosswalks, chevrons, waypoints } =
     useMemo(() => {
       const random = seeded(503);
       const treeList: {
@@ -420,17 +497,33 @@ export function PaperProps() {
         speed: 0.14 + (index % 3) * 0.03,
       }));
 
+      const crosswalkList = ROAD_STOPS.map((stop) => stop.angle - 0.035);
+      const chevronList = Array.from(
+        { length: 14 },
+        (_, index) =>
+          CAMERA_START_ANGLE + ((index + 0.5) / 14) * Math.PI * 2,
+      );
+      const waypointList = ROAD_BRANCHES.map((branch) => branch.angle);
+
       return {
         trees: treeList,
         bushes: bushList,
         buildings: buildingList,
         cars: carList,
         birds: birdList,
+        crosswalks: crosswalkList,
+        chevrons: chevronList,
+        waypoints: waypointList,
       };
     }, []);
 
   return (
     <group>
+      <RoadMarkings
+        crosswalks={crosswalks}
+        chevrons={chevrons}
+        waypoints={waypoints}
+      />
       {trees.map((tree, index) => (
         <Tree key={`tree-${index}`} {...tree} />
       ))}

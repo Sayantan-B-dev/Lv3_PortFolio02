@@ -35,6 +35,10 @@ Black-and-white hand-cut paper-art portfolio: endless looping road around a glob
 - [*] Environment: grayscale Earth globe texture, asphalt-like road texture.
 - [*] Environment props: city-only loop with trees, city buildings all around and birds; village houses/animals/NPCs removed.
 - [*] Fixed prop basis handedness so buildings and trees stand square to the ground.
+- [*] Dense city: 34 buildings with setbacks/rooftops, 44 trees, 52 bushes, 18 parked cars, 8 birds.
+- [*] 13 walkable side-road branches (`ROAD_BRANCHES`): rendered on the globe, walkable outward, camera rotates to follow the branch.
+- [*] Road markings: crosswalks at stops, chevrons along the road, waypoint rings at branch entrances.
+- [*] Props/cars skip branch corridors and stop approaches to keep routes clear.
 - [*] Updated `src/tests/rooms.test.ts` for GIF placeholders / removed `playground.video`.
 - [*] `npx tsc --noEmit` passed; `npm run test` passed (35 tests).
 - [ ] Add `src/tests/road.test.ts` coverage for jump/shoot/road math if needed.
