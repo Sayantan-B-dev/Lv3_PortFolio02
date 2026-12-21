@@ -111,175 +111,38 @@ export function paperTexture() {
   return texture;
 }
 
-/** The planet: blue paper oceans, green continents and soft grid lines. */
+/** The planet: one plain earth tone with paper grain. */
 export function globeTexture() {
   const cached = cache.get("globe");
   if (cached) return cached;
 
-  const width = 1024;
-  const height = 512;
+  const width = 512;
+  const height = 256;
   const { canvas, context } = createCanvas(width, height);
-  paperFill(context, width, height, "#3b82b8", 23);
-
-  // Soft bands give the water depth without a realistic map.
-  const seaGradient = context.createLinearGradient(0, 0, 0, height);
-  seaGradient.addColorStop(0, "rgba(21, 68, 120, 0.55)");
-  seaGradient.addColorStop(0.35, "rgba(47, 127, 184, 0.1)");
-  seaGradient.addColorStop(0.65, "rgba(47, 127, 184, 0.1)");
-  seaGradient.addColorStop(1, "rgba(21, 68, 120, 0.55)");
-  context.fillStyle = seaGradient;
-  context.fillRect(0, 0, width, height);
-
-  // White polar caps.
-  context.fillStyle = "#f7f5ef";
-  context.beginPath();
-  context.moveTo(0, 0);
-  context.lineTo(width, 0);
-  for (let x = width; x >= 0; x -= 32) {
-    context.lineTo(x, 22 + Math.sin(x * 0.035) * 9);
-  }
-  context.closePath();
-  context.fill();
-  context.beginPath();
-  context.moveTo(0, height);
-  context.lineTo(width, height);
-  for (let x = width; x >= 0; x -= 32) {
-    context.lineTo(x, height - 24 - Math.sin(x * 0.03) * 8);
-  }
-  context.closePath();
-  context.fill();
-
-  context.strokeStyle = "rgba(255, 255, 255, 0.12)";
-  context.lineWidth = 1;
-  for (let x = 0; x <= width; x += 64) {
-    context.beginPath();
-    context.moveTo(x, 0);
-    context.lineTo(x, height);
-    context.stroke();
-  }
-  for (let y = 0; y <= height; y += 42) {
-    context.beginPath();
-    context.moveTo(0, y);
-    context.lineTo(width, y);
-    context.stroke();
-  }
-
-  const random = seeded(97);
-  const blobs = 17;
-  const landPalette = ["#7fb069", "#5a9e4b", "#94c973", "#6aa35b", "#8abf6a"];
-
-  for (let index = 0; index < blobs; index += 1) {
-    const cx = random() * width;
-    const cy = 80 + random() * (height - 160);
-    const radius = 36 + random() * 100;
-    const points = 13;
-
-    const drawBlob = (
-      offsetX: number,
-      offsetY: number,
-      fill: string,
-      stroke = false,
-    ) => {
-      context.beginPath();
-      for (let point = 0; point <= points; point += 1) {
-        const angle = (point / points) * Math.PI * 2;
-        const wobble = 0.62 + random() * 0.46;
-        const x = cx + offsetX + Math.cos(angle) * radius * wobble;
-        const y = cy + offsetY + Math.sin(angle) * radius * wobble * 0.62;
-        if (point === 0) context.moveTo(x, y);
-        else context.lineTo(x, y);
-      }
-      context.closePath();
-      context.fillStyle = fill;
-      context.fill();
-      if (stroke) {
-        context.strokeStyle = "rgba(22, 48, 32, 0.45)";
-        context.lineWidth = 3;
-        context.stroke();
-      }
-    };
-
-    drawBlob(5, 7, "rgba(12, 36, 60, 0.25)");
-    drawBlob(0, 0, landPalette[index % landPalette.length], true);
-
-    // A bright river cutting through each landmass.
-    context.strokeStyle = "rgba(122, 196, 232, 0.85)";
-    context.lineWidth = 3;
-    context.beginPath();
-    context.moveTo(cx - radius * 0.5, cy - radius * 0.2);
-    context.quadraticCurveTo(
-      cx,
-      cy + radius * 0.15,
-      cx + radius * 0.55,
-      cy - radius * 0.05,
-    );
-    context.stroke();
-  }
-
-  // Colourful mountain triangles.
-  for (let index = 0; index < 40; index += 1) {
-    const x = random() * width;
-    const y = 90 + random() * (height - 180);
-    const size = 10 + random() * 24;
-    context.fillStyle = index % 3 === 0 ? "#a8a29a" : "#5b8c4a";
-    context.beginPath();
-    context.moveTo(x, y);
-    context.lineTo(x + size, y);
-    context.lineTo(x + size / 2, y - size * 0.9);
-    context.closePath();
-    context.fill();
-  }
+  paperFill(context, width, height, "#8a6f52", 23);
 
   const texture = finish(canvas, true);
   cache.set("globe", texture);
   return texture;
 }
 
-/** Tiled road surface: warm asphalt, white edges and a yellow centre line. */
+/** Tiled road surface: one plain asphalt tone with paper grain. */
 export function roadTexture() {
   const cached = cache.get("road");
   if (cached) return cached;
 
   const size = 256;
   const { canvas, context } = createCanvas(size, size);
-  paperFill(context, size, size, "#58554f", 41);
+  paperFill(context, size, size, "#3f3d3a", 41);
 
   const random = seeded(53);
 
   for (let index = 0; index < 420; index += 1) {
-    const tone = 90 + Math.round(random() * 70);
-    context.fillStyle = `rgba(${tone}, ${tone - 4}, ${tone - 12}, ${0.06 + random() * 0.1})`;
+    const tone = 72 + Math.round(random() * 58);
+    context.fillStyle = `rgba(${tone}, ${tone}, ${tone}, ${0.05 + random() * 0.08})`;
     const dot = 0.7 + random() * 1.4;
     context.fillRect(random() * size, random() * size, dot, dot);
   }
-
-  context.fillStyle = "rgba(0, 0, 0, 0.18)";
-  context.fillRect(0, 74, size, 22);
-  context.fillRect(0, size - 96, size, 22);
-
-  context.strokeStyle = "rgba(12, 12, 12, 0.38)";
-  context.lineWidth = 1.2;
-  for (let index = 0; index < 7; index += 1) {
-    const x = random() * size;
-    const y = random() * size;
-    context.beginPath();
-    context.moveTo(x, y);
-    context.lineTo(x + (random() - 0.5) * 34, y + (random() - 0.5) * 18);
-    context.lineTo(x + (random() - 0.5) * 48, y + (random() - 0.5) * 28);
-    context.stroke();
-  }
-
-  context.fillStyle = "#f7f5ef";
-  context.fillRect(0, 12, size, 6);
-  context.fillRect(0, size - 18, size, 6);
-  context.fillStyle = "#ffd75e";
-  for (let x = 0; x < size; x += 64) {
-    context.fillRect(x + 8, size / 2 - 4, 40, 8);
-  }
-
-  context.fillStyle = "#2a2927";
-  context.fillRect(0, 0, size, 4);
-  context.fillRect(0, size - 4, size, 4);
 
   const texture = finish(canvas, true);
   cache.set("road", texture);

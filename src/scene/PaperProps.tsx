@@ -129,76 +129,6 @@ function createInstanced(
   return mesh;
 }
 
-function RoadMarkings({ chevrons }: { chevrons: number[] }) {
-  const white = useMemo(
-    () => new MeshBasicMaterial({ color: "#ffffff" }),
-    [],
-  );
-  const yellow = useMemo(
-    () => new MeshBasicMaterial({ color: "#ffd75e" }),
-    [],
-  );
-
-  useEffect(
-    () => () => {
-      white.dispose();
-      yellow.dispose();
-    },
-    [white, yellow],
-  );
-
-  const crosswalks = useMemo(
-    () => ROAD_STOPS.map((stop) => stop.angle - 0.035),
-    [],
-  );
-
-  return (
-    <group>
-      {crosswalks.map((angle, index) => {
-        const latitude = ROAD_LATITUDE;
-        const [x, y, z] = surfacePoint(angle, latitude);
-        const quaternion = surfaceQuaternion(angle, latitude);
-        return (
-          <group
-            key={`crosswalk-${index}`}
-            position={[x, y, z]}
-            quaternion={quaternion}
-          >
-            {Array.from({ length: 6 }, (_, bar) => (
-              <mesh key={bar} position={[0, 0.08, (bar - 2.5) * 0.62]} material={white}>
-                <boxGeometry args={[ROAD_WIDTH - 1.4, 0.025, 0.32]} />
-              </mesh>
-            ))}
-            <mesh position={[0, 0.08, -2.2]} material={white}>
-              <boxGeometry args={[ROAD_WIDTH - 1.4, 0.025, 0.16]} />
-            </mesh>
-          </group>
-        );
-      })}
-
-      {chevrons.map((angle, index) => {
-        const latitude = ROAD_LATITUDE;
-        const [x, y, z] = surfacePoint(angle, latitude);
-        const quaternion = surfaceQuaternion(angle, latitude);
-        return (
-          <group
-            key={`chevron-${index}`}
-            position={[x, y, z]}
-            quaternion={quaternion}
-          >
-            <mesh position={[-0.24, 0.08, 0]} rotation={[0, 0.55, 0]} material={yellow}>
-              <boxGeometry args={[0.16, 0.025, 0.86]} />
-            </mesh>
-            <mesh position={[0.24, 0.08, 0]} rotation={[0, -0.55, 0]} material={yellow}>
-              <boxGeometry args={[0.16, 0.025, 0.86]} />
-            </mesh>
-          </group>
-        );
-      })}
-    </group>
-  );
-}
-
 function Bird({
   offset,
   radius,
@@ -519,24 +449,19 @@ function buildingVariantPush(
 }
 
 export function PaperProps() {
-  const { chevrons, birds } = useMemo(() => {
-    const chevronList = Array.from(
-      { length: 14 },
-      (_, index) =>
-        CAMERA_START_ANGLE + ((index + 0.5) / 14) * Math.PI * 2,
-    );
-    const birdList = Array.from({ length: 10 }, (_, index) => ({
-      offset: index * 0.42,
-      radius: 42 + (index % 4) * 3,
-      height: 17 + (index % 5) * 3.2,
-      speed: 0.14 + (index % 3) * 0.03,
-    }));
-    return { chevrons: chevronList, birds: birdList };
-  }, []);
+  const birds = useMemo(
+    () =>
+      Array.from({ length: 10 }, (_, index) => ({
+        offset: index * 0.42,
+        radius: 42 + (index % 4) * 3,
+        height: 17 + (index % 5) * 3.2,
+        speed: 0.14 + (index % 3) * 0.03,
+      })),
+    [],
+  );
 
   return (
     <group>
-      <RoadMarkings chevrons={chevrons} />
       <City />
       {birds.map((bird, index) => (
         <Bird key={`bird-${index}`} {...bird} />
