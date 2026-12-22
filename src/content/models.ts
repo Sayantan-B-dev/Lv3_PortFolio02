@@ -29,6 +29,22 @@ export const MODELS = {
 export type ModelKey = keyof typeof MODELS;
 
 /**
+ * World scenery files. They are not part of the intro gate: the road loads
+ * them in the background and each layer appears when its file is cached.
+ */
+export const CITY_MODELS = {
+  trees: "/models/tree_low_poly_lowpoly.glb",
+  building: "/models/low_poly_building.glb",
+  street: "/models/lowpoly_city_street_pack_buildings_stylized.glb",
+  skyline: "/models/new_york_buildings.glb",
+  oldTree: "/models/low_poly_big_old_tree_3d_model_free.glb",
+  maple: "/models/maple_tree.glb",
+} as const;
+
+/** Asphalt tile lifted from `low_road.glb`, used on the globe's road band. */
+export const ROAD_TEXTURE_URL = "/images/road-asphalt.jpg";
+
+/**
  * Smaller exports for slow connections and touch devices. Every URL must also
  * exist on disk; the file index gives these entries the `low` tier.
  */

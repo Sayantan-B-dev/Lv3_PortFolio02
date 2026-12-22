@@ -62,3 +62,10 @@ Black-and-white hand-cut paper-art portfolio: endless looping road around a glob
 - Dummy `/images/gifs/*.gif` files are intentionally absent; `StopPanel` falls back to procedural SVG posters on image error.
 - `public/fetch_file_index.json` not regenerated; no new public files added.
 - UI colors/copy are still mostly old until the pass above; no tests run since edits.
+
+## 2026-12-22 City models pass
+- [*] `src/scene/cityModels.ts`: loads the new GLB packs, cuts them into merged per-material pieces, instanced on fixed slots. Rows never overlap; all buildings face the road by their widest facade (quarter turns).
+- [*] Trees (3 types) on the verge off the road, sunk into the ground; houses/pack buildings/skyline fill both sides densely.
+- [*] Road band uses the asphalt tile extracted from `low_road.glb` (`public/images/road-asphalt.jpg`), loaded in the world intro; pavement strips added.
+- [*] `low_road.glb` and `lowpoly_city_street_pack...glb` only contribute a texture / 3 buildings; the rest are unused.
+- Note: `scripts/build-file-index.mjs` was already broken (lists removed models); index not regenerated.

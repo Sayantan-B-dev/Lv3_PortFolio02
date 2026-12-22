@@ -13,8 +13,10 @@ import {
   MeshStandardMaterial,
   Points,
   Quaternion,
+  RepeatWrapping,
   SphereGeometry,
   Vector3,
+  type Texture,
 } from "three";
 import {
   GLOBE_RADIUS,
@@ -31,8 +33,8 @@ import {
   type RoadStop,
 } from "@/content/road";
 import type { RoomId } from "@/content/rooms";
-import { MODELS, type SpaceId } from "@/content/models";
-import { ensureWorldModel, getPreparedModel } from "./assets";
+import { MODELS, ROAD_TEXTURE_URL, type SpaceId } from "@/content/models";
+import { ensureWorldImage, ensureWorldModel, getImageTexture, getPreparedModel } from "./assets";
 import { PaperProps } from "./PaperProps";
 import { RoadCats } from "./RoadCats";
 import {
@@ -73,7 +75,9 @@ function buildBand(
         radius * Math.sin(lat),
         radius * cosLat * Math.cos(angle),
       );
-      uvs.push((segment / segments) * repeatU, edge);
+      // U runs across the road, V along it, matching the asphalt tile: lane
+      // lines on the edges and dashes down the middle.
+      uvs.push(edge, (segment / segments) * repeatU);
     }
   }
 
@@ -94,6 +98,7 @@ function buildBand(
 }
 
 function Globe() {
+  const [asphalt, setAsphalt] = useState<Texture | null>(null);
   const sphere = useMemo(
     () => new SphereGeometry(GLOBE_RADIUS, 128, 96),
     [],
@@ -117,6 +122,28 @@ function Globe() {
         ROAD_UV_REPEAT,
       ),
     [],
+  );
+  const pavementHalf = 1.2 / GLOBE_RADIUS;
+  const pavementOffset = (ROAD_WIDTH / 2 + 1.2) / GLOBE_RADIUS;
+  const pavementNorth = useMemo(
+    () =>
+      buildBand(
+        ROAD_LATITUDE + pavementOffset,
+        pavementHalf,
+        GLOBE_RADIUS + ROAD_LIFT - 0.015,
+        1,
+      ),
+    [pavementHalf, pavementOffset],
+  );
+  const pavementSouth = useMemo(
+    () =>
+      buildBand(
+        ROAD_LATITUDE - pavementOffset,
+        pavementHalf,
+        GLOBE_RADIUS + ROAD_LIFT - 0.015,
+        1,
+      ),
+    [pavementHalf, pavementOffset],
   );
   const edgeSouth = useMemo(
     () =>
@@ -142,16 +169,46 @@ function Globe() {
   const roadMaterial = useMemo(
     () =>
       new MeshStandardMaterial({
-        map: roadTexture(),
+        map: asphalt ?? roadTexture(),
         roughness: 0.98,
         metalness: 0,
         side: DoubleSide,
       }),
-    [],
+    [asphalt],
   );
+
+  // The road tile comes from the downloaded road pack. Until it arrives the
+  // procedural asphalt keeps the band readable.
+  useEffect(() => {
+    let active = true;
+    void ensureWorldImage(ROAD_TEXTURE_URL).then(() => {
+      if (!active) return;
+      const texture = getImageTexture(ROAD_TEXTURE_URL);
+      if (!texture) return;
+      texture.wrapS = RepeatWrapping;
+      texture.wrapT = RepeatWrapping;
+      texture.anisotropy = 4;
+      texture.needsUpdate = true;
+      setAsphalt(texture);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const edgeMaterial = useMemo(
     () => new MeshBasicMaterial({ color: "#191919", side: DoubleSide }),
+    [],
+  );
+
+  const pavementMaterial = useMemo(
+    () =>
+      new MeshStandardMaterial({
+        color: "#b9b3a6",
+        roughness: 1,
+        metalness: 0,
+        side: DoubleSide,
+      }),
     [],
   );
 
@@ -161,15 +218,21 @@ function Globe() {
       road.dispose();
       edgeNorth.dispose();
       edgeSouth.dispose();
+      pavementNorth.dispose();
+      pavementSouth.dispose();
       globeMaterial.dispose();
       roadMaterial.dispose();
       edgeMaterial.dispose();
+      pavementMaterial.dispose();
     },
     [
       edgeMaterial,
       edgeNorth,
       edgeSouth,
       globeMaterial,
+      pavementMaterial,
+      pavementNorth,
+      pavementSouth,
       road,
       roadMaterial,
       sphere,
@@ -179,6 +242,8 @@ function Globe() {
   return (
     <group>
       <mesh geometry={sphere} material={globeMaterial} />
+      <mesh geometry={pavementNorth} material={pavementMaterial} />
+      <mesh geometry={pavementSouth} material={pavementMaterial} />
       <mesh geometry={road} material={roadMaterial} />
       <mesh geometry={edgeNorth} material={edgeMaterial} />
       <mesh geometry={edgeSouth} material={edgeMaterial} />

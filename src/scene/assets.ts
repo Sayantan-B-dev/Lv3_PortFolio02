@@ -13,7 +13,7 @@ import {
   type Object3D,
 } from "three";
 import { ROOM_ORDER, START_ROOM, type RoomId } from "@/content/rooms";
-import { MODELS, getModelUrlForTier } from "@/content/models";
+import { MODELS, ROAD_TEXTURE_URL, getModelUrlForTier } from "@/content/models";
 import {
   mergeModelByMaterial,
   prepareModel,
@@ -272,29 +272,41 @@ export function preloadWorld(): Promise<void> {
 }
 
 async function runWorldPreload() {
+  const total = 2;
+  let completed = 0;
+
   publishWorld({
-    count: 1,
+    count: total,
     completed: 0,
     percent: 0,
     current: "Display font",
     failed: failedCount,
   });
 
-  const fontTask = (
+  const step = (current: string) => {
+    completed += 1;
+    publishWorld({
+      completed,
+      percent: Math.round((completed / total) * 100),
+      current,
+    });
+  };
+
+  await (
     typeof document !== "undefined" && document.fonts
       ? document.fonts.ready
       : Promise.resolve()
-  ).then(() => {
-    publishWorld({ completed: 1, percent: 100, current: "" });
-  });
+  );
+  step("Road surface");
 
-  await fontTask;
+  await ensureWorldImage(ROAD_TEXTURE_URL);
+  step("");
 
   publishWorld({
     ready: true,
     percent: 100,
-    completed: 1,
-    count: 1,
+    completed: total,
+    count: total,
     current: "",
     failed: failedCount,
   });
@@ -537,6 +549,26 @@ export async function ensureWorldModel(url: string): Promise<void> {
   const resolved = resolveModelUrl(url);
   if (modelCache.has(resolved)) return;
   await loadModelWithProgress(resolved, () => {});
+}
+
+/**
+ * Loads one image into the shared cache outside the intro gate. The world's
+ * road tile arrives this way; a failure only leaves the fallback texture.
+ */
+export async function ensureWorldImage(url: string): Promise<void> {
+  if (imageCache.has(url)) return;
+
+  try {
+    const texture = await new TextureLoader().loadAsync(url);
+    texture.colorSpace = SRGBColorSpace;
+    texture.anisotropy = 1;
+    const optimised = optimiseTexture(texture, IMAGE_TEXTURE_SIZE);
+    if (optimised !== texture) disposeTexture(texture);
+    imageCache.set(url, optimised);
+  } catch (error) {
+    failedCount += 1;
+    console.warn(`Could not load ${url}`, error);
+  }
 }
 
 export function getModelScene(url: string) {
