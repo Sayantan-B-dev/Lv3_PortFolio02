@@ -38,10 +38,13 @@ export function IntroOverlay({
       }`}
     >
       <p className="text-[0.625rem] font-semibold uppercase tracking-[0.28em] text-[#181818]/70 sm:text-[0.7rem] sm:tracking-[0.34em]">
-        Please Wait a Moment.
+        {CONTENT.profile.role}
       </p>
-      <p className="max-w-md text-balance font-script text-sm leading-relaxed text-[#181818]/60 sm:text-base">
-        {CONTENT.ui.intro.title}
+      <h1 className="font-display text-2xl leading-none text-[#181818] sm:text-3xl">
+        {CONTENT.profile.name}
+      </h1>
+      <p className="max-w-md text-balance text-sm leading-relaxed text-[#181818]/60 sm:text-base">
+        {CONTENT.ui.intro.kicker}
       </p>
 
       <div
@@ -81,6 +84,10 @@ export function IntroOverlay({
               : CONTENT.ui.intro.preparing)}
         </p>
       </div>
+
+      <p className="mt-2 max-w-xs text-[0.65rem] uppercase leading-5 tracking-[0.16em] text-[#181818]/45 sm:max-w-sm">
+        {CONTENT.ui.intro.hint}
+      </p>
     </div>
   );
 }

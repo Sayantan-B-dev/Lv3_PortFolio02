@@ -47,6 +47,8 @@ const UI = {
   },
   intro: {
     title: "Folding the paper world",
+    kicker: "A paper road around a small world",
+    hint: "WASD to walk · Shift to run · Click to look · M for the map",
     ariaLabel: "Loading the paper world",
     assets: (completed: number, total: number) =>
       `${completed} / ${total} steps`,
