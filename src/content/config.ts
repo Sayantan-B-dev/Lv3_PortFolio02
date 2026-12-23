@@ -143,6 +143,9 @@ const UI = {
     greeting: "Full Stack Developer",
     roomProgressAria: "Stop progress",
     roomOf: (index: number, total: number) => `Stop ${index} of ${total}`,
+    stamped: (collected: number, total: number) =>
+      `${collected} / ${total} stamped`,
+    stampAria: "Stops opened",
     movementFine:
       "WASD walk · Shift run · Space jump · C crouch · E open · M map · Esc menu",
     doorPress: "Press",
@@ -158,6 +161,8 @@ const UI = {
     walkOn: "Walk on",
     openLink: "Open link",
     linked: "Opens a link",
+    stamp: "Stamped",
+    stampNew: "New stamp",
   },
   prompts: {
     cinemaFine: "Click to start the show",
@@ -180,6 +185,10 @@ const UI = {
     hint: "Pick any stop to travel there. M or Esc closes the map.",
     youAreHere: "You are here",
     travel: "Travel",
+    stamped: "Stamped",
+    unvisited: "Not opened yet",
+    collected: (collected: number, total: number) =>
+      `${collected} of ${total} stops stamped`,
     open: "Map",
     openAria: "Open the route map",
     close: "Close the route map",

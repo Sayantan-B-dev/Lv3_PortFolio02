@@ -7,12 +7,18 @@ import { getStop } from "@/content/road";
 
 type RoomMapProps = {
   current: RoomId;
+  stamps: readonly RoomId[];
   onSelect: (room: RoomId) => void;
   onClose: () => void;
 };
 
 /** Full-screen room map; every node teleports straight to that room. */
-export function RoomMap({ current, onSelect, onClose }: RoomMapProps) {
+export function RoomMap({
+  current,
+  stamps,
+  onSelect,
+  onClose,
+}: RoomMapProps) {
   const panelRef = useRef<HTMLElement>(null);
   const strings = CONTENT.ui.map;
 
@@ -46,6 +52,9 @@ export function RoomMap({ current, onSelect, onClose }: RoomMapProps) {
               {strings.title}
             </h2>
             <p className="mt-1 text-xs text-white/80">{strings.hint}</p>
+            <p className="mt-2 text-[0.65rem] uppercase tracking-[0.2em] text-white/60">
+              {strings.collected(stamps.length, ROOM_ORDER.length)}
+            </p>
           </div>
           <button
             type="button"
@@ -62,6 +71,7 @@ export function RoomMap({ current, onSelect, onClose }: RoomMapProps) {
             const room = ROOMS[id];
             const stop = getStop(id);
             const active = id === current;
+            const stamped = stamps.includes(id);
             return (
               <li key={id}>
                 <button
@@ -85,6 +95,19 @@ export function RoomMap({ current, onSelect, onClose }: RoomMapProps) {
                   </span>
                   <span className="text-[0.65rem] uppercase tracking-[0.16em] text-white/75">
                     {active ? strings.youAreHere : strings.travel}
+                  </span>
+                  <span
+                    className={`mt-auto flex items-center gap-1 text-[0.6rem] uppercase tracking-[0.14em] ${
+                      stamped ? "text-white" : "text-white/40"
+                    }`}
+                  >
+                    <span
+                      aria-hidden
+                      className={`inline-block h-1.5 w-1.5 rounded-full ${
+                        stamped ? "bg-white" : "bg-white/25"
+                      }`}
+                    />
+                    {stamped ? strings.stamped : strings.unvisited}
                   </span>
                 </button>
               </li>

@@ -27,6 +27,7 @@ import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { useWorldAssets } from "@/scene/useAssets";
 import { useMusic } from "@/scene/useMusic";
 import { useSfx } from "@/scene/useSfx";
+import { useStamps } from "@/scene/useStamps";
 import { PaperWorld } from "./PaperWorld";
 import { RoadControls, type CameraLook } from "./RoadControls";
 
@@ -233,6 +234,7 @@ export default function SceneRoot({ musicTracks }: SceneRootProps) {
   const assetsReady = assets.ready;
   const music = useMusic(musicTracks, assetsReady);
   const { setWalkingActive, playDoor, playBook } = useSfx();
+  const { stamps, stamp } = useStamps();
 
   useEffect(() => {
     if (portrait) {
@@ -278,12 +280,13 @@ export default function SceneRoot({ musicTracks }: SceneRootProps) {
     (id: RoomId) => {
       if (openStopRef.current || mapOpenRef.current) return;
       playBook();
+      stamp(id);
       openStopRef.current = id;
       setOpenStopId(id);
       setFocusedStopId(null);
       if (document.pointerLockElement) document.exitPointerLock();
     },
-    [playBook],
+    [playBook, stamp],
   );
 
   const closeStop = useCallback(() => {
@@ -535,12 +538,13 @@ export default function SceneRoot({ musicTracks }: SceneRootProps) {
                       }`}
                       aria-label={CONTENT.ui.hud.roomProgressAria}
                     >
-                      {ROAD_STOPS.map((roadStop) => (
+                      {ROAD_STOPS.map((roadStop) => {
+                        const active = roadStop.id === activeStop;
+                        const visited = stamps.includes(roadStop.id);
+                        return (
                         <li
                           key={roadStop.id}
-                          aria-current={
-                            roadStop.id === activeStop ? "step" : undefined
-                          }
+                          aria-current={active ? "step" : undefined}
                         >
                           <span className="sr-only">
                             {roadStop.room.title}
@@ -550,13 +554,16 @@ export default function SceneRoot({ musicTracks }: SceneRootProps) {
                             className={`block rounded-sm transition-colors ${
                               coarsePointer ? "h-1 w-4" : "h-1.5 w-6"
                             } ${
-                              roadStop.id === activeStop
+                              active
                                 ? "bg-white"
-                                : "bg-white/25"
+                                : visited
+                                  ? "bg-white/70"
+                                  : "bg-white/25"
                             }`}
                           />
                         </li>
-                      ))}
+                        );
+                      })}
                     </ol>
                     <p
                       className={`font-medium uppercase tracking-[0.24em] text-white/55 ${
@@ -566,7 +573,8 @@ export default function SceneRoot({ musicTracks }: SceneRootProps) {
                       {CONTENT.ui.hud.roomOf(
                         stop.index + 1,
                         ROAD_STOPS.length,
-                      )}
+                      )}{" · "}
+                      {CONTENT.ui.hud.stamped(stamps.length, ROAD_STOPS.length)}
                     </p>
                   </div>
 
@@ -691,6 +699,7 @@ export default function SceneRoot({ musicTracks }: SceneRootProps) {
           {openStopData ? (
             <StopPanel
               stop={openStopData}
+              stamped={stamps.includes(openStopData.id)}
               onClose={closeStop}
               onOpenLink={handleOpenLink}
               onTravel={travelTo}
@@ -713,6 +722,7 @@ export default function SceneRoot({ musicTracks }: SceneRootProps) {
           {sceneReady && mapOpen ? (
             <RoomMap
               current={activeStop}
+              stamps={stamps}
               onSelect={handleMapSelect}
               onClose={closeMap}
             />

@@ -12,6 +12,7 @@ import type { FrameContent, NoteContent, RoomId } from "@/content/rooms";
 
 type StopPanelProps = {
   stop: RoadStop;
+  stamped: boolean;
   onClose: () => void;
   onOpenLink: (href: string) => void;
   onTravel: (id: RoomId) => void;
@@ -163,6 +164,7 @@ function Note({
 
 export function StopPanel({
   stop,
+  stamped,
   onClose,
   onOpenLink,
   onTravel,
@@ -206,14 +208,29 @@ export function StopPanel({
               {stop.room.intro}
             </p>
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label={strings.close}
-            className="flex h-10 w-10 shrink-0 items-center justify-center border-2 border-[#181818] text-xl leading-none transition hover:bg-[#181818] hover:text-[#f4f1ea] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#181818]"
-          >
-            ×
-          </button>
+          <div className="flex shrink-0 items-start gap-3">
+            {stamped ? (
+              <div
+                aria-label={strings.stamp}
+                className="stamp-seal hidden h-16 w-16 flex-col items-center justify-center rounded-full border-2 border-[#181818] text-center leading-none sm:flex"
+              >
+                <span className="font-display text-xl">
+                  {String(stop.number).padStart(2, "0")}
+                </span>
+                <span className="mt-1 font-mono text-[0.5rem] font-bold uppercase tracking-[0.12em]">
+                  {strings.stamp}
+                </span>
+              </div>
+            ) : null}
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label={strings.close}
+              className="flex h-10 w-10 shrink-0 items-center justify-center border-2 border-[#181818] text-xl leading-none transition hover:bg-[#181818] hover:text-[#f4f1ea] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#181818]"
+            >
+              ×
+            </button>
+          </div>
         </header>
 
         <div className="mt-5 grid gap-6 lg:grid-cols-[1.05fr_0.95fr]">

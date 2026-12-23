@@ -169,6 +169,19 @@ body {
   background-color: rgba(10, 10, 10, 0.78);
 }
 
+/* A visited stop leaves an ink seal on its panel: slightly tilted, double ring,
+   like a passport stamp pressed by hand. */
+.stamp-seal {
+  transform: rotate(-8deg);
+  border-style: solid;
+  border-color: #181818;
+  box-shadow:
+    0 0 0 3px #f2efe7,
+    0 0 0 4px #181818,
+    0 2px 0 rgba(24, 24, 24, 0.18);
+  opacity: 0.88;
+}
+
 ::selection {
   background: #181818;
   color: #f2efe7;
