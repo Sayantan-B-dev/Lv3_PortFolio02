@@ -202,6 +202,7 @@ export default function SceneRoot({ musicTracks }: SceneRootProps) {
   const [sky, setSky] = useState<SpaceId>("space1");
   const [recentreKey, setRecentreKey] = useState(0);
   const [mapOpen, setMapOpen] = useState(false);
+  const [wipeKey, setWipeKey] = useState(0);
 
   const travelledRef = useRef(0);
   const mapOpenRef = useRef(false);
@@ -304,6 +305,7 @@ export default function SceneRoot({ musicTracks }: SceneRootProps) {
       setMapOpen(false);
       setFocusedStopId(null);
       playDoor();
+      setWipeKey((key) => key + 1);
       travelledRef.current = getStop(target).distance - APPROACH_DISTANCE;
       setActiveStop(target);
       setRecentreKey((key) => key + 1);
@@ -695,6 +697,10 @@ export default function SceneRoot({ musicTracks }: SceneRootProps) {
             total={assets.count}
             current={assets.current}
           />
+
+          {wipeKey > 0 ? (
+            <div key={wipeKey} aria-hidden className="travel-wipe" />
+          ) : null}
 
           {openStopData ? (
             <StopPanel

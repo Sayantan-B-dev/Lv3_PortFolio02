@@ -169,6 +169,36 @@ body {
   background-color: rgba(10, 10, 10, 0.78);
 }
 
+/* Travel is a cut, not a walk, so a sheet of paper flashes over the change
+   instead of letting the camera jump in front of the visitor. */
+.travel-wipe {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  pointer-events: none;
+  background: #f2efe7;
+  opacity: 0;
+  animation: travel-wipe 0.55s ease-out forwards;
+}
+
+@keyframes travel-wipe {
+  0% {
+    opacity: 0;
+  }
+  18% {
+    opacity: 0.94;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .travel-wipe {
+    display: none;
+  }
+}
+
 /* A visited stop leaves an ink seal on its panel: slightly tilted, double ring,
    like a passport stamp pressed by hand. */
 .stamp-seal {
