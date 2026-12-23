@@ -15,12 +15,16 @@ import {
   CAMERA_START_ANGLE,
   EYE_HEIGHT,
   GLOBE_RADIUS,
+  LOOP_LENGTH,
   RING_RADIUS,
   ROAD_LATITUDE,
   ROAD_STOPS,
   clampLateral,
+  lapNumber,
   nearestStop,
+  signedDistanceTo,
   stopSignAnchor,
+  type RoadStop,
 } from "@/content/road";
 import type { RoomId } from "@/content/rooms";
 
@@ -46,6 +50,13 @@ const BOB_STRIDE = 1.9;
 export type CameraLook = {
   yaw: number;
   pitch: number;
+};
+
+export type RouteAhead = {
+  nextStop: RoomId;
+  /** Rounded to 5 m so the HUD updates a few times a second, not every frame. */
+  metres: number;
+  lap: number;
 };
 
 const UP_LOCAL = new Vector3(0, 1, 0);
@@ -74,6 +85,7 @@ type RoadControlsProps = {
   onEnter: (id: RoomId) => void;
   onFocusChange: (id: RoomId | null) => void;
   onStopChange: (id: RoomId) => void;
+  onRouteChange?: (route: RouteAhead) => void;
   onLockChange: (locked: boolean) => void;
   sensitivity: number;
   moveSpeed: number;
@@ -98,6 +110,7 @@ export function RoadControls({
   onEnter,
   onFocusChange,
   onStopChange,
+  onRouteChange,
   onLockChange,
   sensitivity,
   moveSpeed,
@@ -124,6 +137,9 @@ export function RoadControls({
   const lastUnlockAt = useRef(0);
   const walkingRef = useRef(false);
   const walkChangeRef = useRef(onWalkChange);
+  const routeChangeRef = useRef(onRouteChange);
+  const routeTimerRef = useRef(0);
+  const routeKeyRef = useRef("");
   const verticalOffsetRef = useRef(0);
   const verticalVelocityRef = useRef(0);
   const eyeHeightRef = useRef(EYE_HEIGHT);
@@ -169,6 +185,10 @@ export function RoadControls({
   useEffect(() => {
     walkChangeRef.current = onWalkChange;
   }, [onWalkChange]);
+
+  useEffect(() => {
+    routeChangeRef.current = onRouteChange;
+  }, [onRouteChange]);
 
   useEffect(() => {
     return () => {
@@ -527,6 +547,28 @@ export function RoadControls({
       focusedStopRef.current = focused;
       onFocusChange(focused);
     }
+
+    routeTimerRef.current += step;
+    if (routeTimerRef.current < 0.3) return;
+    routeTimerRef.current = 0;
+
+    let next: RoadStop = ROAD_STOPS[0];
+    let nextMetres = Number.POSITIVE_INFINITY;
+    for (const stop of ROAD_STOPS) {
+      const delta = signedDistanceTo(travelledRef.current, stop);
+      const metres = delta > 1 ? delta : delta + LOOP_LENGTH;
+      if (metres < nextMetres) {
+        nextMetres = metres;
+        next = stop;
+      }
+    }
+
+    const metres = Math.max(5, Math.round(nextMetres / 5) * 5);
+    const lap = lapNumber(travelledRef.current) + 1;
+    const key = `${next.id}:${metres}:${lap}`;
+    if (key === routeKeyRef.current) return;
+    routeKeyRef.current = key;
+    routeChangeRef.current?.({ nextStop: next.id, metres, lap });
   });
 
   return (

@@ -146,6 +146,9 @@ const UI = {
     stamped: (collected: number, total: number) =>
       `${collected} / ${total} stamped`,
     stampAria: "Stops opened",
+    nextStop: (title: string, metres: number) =>
+      `Next: ${title} · ${metres} m`,
+    lap: (lap: number) => `Lap ${lap}`,
     movementFine:
       "WASD walk · Shift run · Space jump · C crouch · E open · M map · Esc menu",
     doorPress: "Press",

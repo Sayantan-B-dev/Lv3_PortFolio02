@@ -29,7 +29,11 @@ import { useMusic } from "@/scene/useMusic";
 import { useSfx } from "@/scene/useSfx";
 import { useStamps } from "@/scene/useStamps";
 import { PaperWorld } from "./PaperWorld";
-import { RoadControls, type CameraLook } from "./RoadControls";
+import {
+  RoadControls,
+  type CameraLook,
+  type RouteAhead,
+} from "./RoadControls";
 
 export type QualityLevel = "low" | "balanced" | "high";
 
@@ -203,6 +207,7 @@ export default function SceneRoot({ musicTracks }: SceneRootProps) {
   const [recentreKey, setRecentreKey] = useState(0);
   const [mapOpen, setMapOpen] = useState(false);
   const [wipeKey, setWipeKey] = useState(0);
+  const [route, setRoute] = useState<RouteAhead | null>(null);
 
   const travelledRef = useRef(0);
   const mapOpenRef = useRef(false);
@@ -493,6 +498,7 @@ export default function SceneRoot({ musicTracks }: SceneRootProps) {
                   onEnter={openStop}
                   onFocusChange={setFocusedStopId}
                   onStopChange={setActiveStop}
+                  onRouteChange={setRoute}
                   onLockChange={handleLockChange}
                   sensitivity={sensitivity}
                   moveSpeed={moveSpeed}
@@ -578,6 +584,21 @@ export default function SceneRoot({ musicTracks }: SceneRootProps) {
                       )}{" · "}
                       {CONTENT.ui.hud.stamped(stamps.length, ROAD_STOPS.length)}
                     </p>
+                    {route ? (
+                      <p
+                        className={`font-medium uppercase tracking-[0.18em] text-white/45 ${
+                          coarsePointer ? "text-[0.6rem]" : "text-[0.7rem]"
+                        }`}
+                      >
+                        {CONTENT.ui.hud.nextStop(
+                          getStop(route.nextStop).room.title,
+                          route.metres,
+                        )}
+                        {route.lap > 1
+                          ? ` · ${CONTENT.ui.hud.lap(route.lap)}`
+                          : null}
+                      </p>
+                    ) : null}
                   </div>
 
                   <button
