@@ -38,6 +38,10 @@ const FOCUS_HEIGHT = 3.4;
 const AIM_THRESHOLD = 0.9;
 /** Chrome silently ignores lock requests for ~1s after Esc released the pointer. */
 const LOCK_COOLDOWN_MS = 1300;
+/** Walk bob: two footfalls per stride, small enough to read as footsteps, not shake. */
+const BOB_LIFT = 0.042;
+const BOB_SWAY = 0.026;
+const BOB_STRIDE = 1.9;
 
 export type CameraLook = {
   yaw: number;
@@ -123,6 +127,16 @@ export function RoadControls({
   const verticalOffsetRef = useRef(0);
   const verticalVelocityRef = useRef(0);
   const eyeHeightRef = useRef(EYE_HEIGHT);
+  const bobPhaseRef = useRef(0);
+  const bobWeightRef = useRef(0);
+  const landingDipRef = useRef(0);
+
+  const reduceMotion = useMemo(
+    () =>
+      typeof window !== "undefined" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches,
+    [],
+  );
 
   const supportsPointerLock = useMemo(
     () =>
@@ -384,9 +398,13 @@ export function RoadControls({
     );
 
     if (!pausedRef.current) {
+      const fallSpeed = -verticalVelocityRef.current;
       verticalVelocityRef.current -= GRAVITY * step;
       verticalOffsetRef.current += verticalVelocityRef.current * step;
       if (verticalOffsetRef.current <= 0) {
+        if (fallSpeed > 1 && !reduceMotion) {
+          landingDipRef.current = Math.min(0.1, fallSpeed * 0.013);
+        }
         verticalOffsetRef.current = 0;
         verticalVelocityRef.current = 0;
       }
@@ -428,10 +446,33 @@ export function RoadControls({
     const rightY = -cosLat;
     const rightZ = sinLat * cos;
 
+    // The bob reads the distance actually covered this frame, so the head only
+    // rises when the visitor walks and settles when they stop.
+    const travelledStep = travelledRef.current - startTravelled;
+    const lateralStep = lateralRef.current - startLateral;
+    const distanceStep = Math.hypot(travelledStep, lateralStep);
+    const walkingNow =
+      !pausedRef.current && distanceStep > 0.0005 && !crouching;
+
+    bobWeightRef.current = MathUtils.damp(
+      bobWeightRef.current,
+      reduceMotion || !walkingNow ? 0 : Math.min(1, distanceStep / (step * 2)),
+      9,
+      step,
+    );
+    if (walkingNow) bobPhaseRef.current += distanceStep * BOB_STRIDE;
+    landingDipRef.current = MathUtils.damp(landingDipRef.current, 0, 10, step);
+
+    const bobWeight = bobWeightRef.current;
+    const bobLift =
+      Math.abs(Math.sin(bobPhaseRef.current)) * BOB_LIFT * bobWeight -
+      landingDipRef.current;
+    const bobSway = Math.sin(bobPhaseRef.current * 0.5) * BOB_SWAY * bobWeight;
+
     camera.position.set(
-      baseX + rightX * lateral + upX * eyeHeight,
-      baseY + rightY * lateral + upY * eyeHeight,
-      baseZ + rightZ * lateral + upZ * eyeHeight,
+      baseX + rightX * (lateral + bobSway) + upX * (eyeHeight + bobLift),
+      baseY + rightY * (lateral + bobSway) + upY * (eyeHeight + bobLift),
+      baseZ + rightZ * (lateral + bobSway) + upZ * (eyeHeight + bobLift),
     );
 
     rightVec.set(rightX, rightY, rightZ);
