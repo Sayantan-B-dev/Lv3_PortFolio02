@@ -207,6 +207,10 @@ export default function SceneRoot({ musicTracks }: SceneRootProps) {
   const [recentreKey, setRecentreKey] = useState(0);
   const [mapOpen, setMapOpen] = useState(false);
   const [wipeKey, setWipeKey] = useState(0);
+  const [arrival, setArrival] = useState<{
+    id: RoomId;
+    key: number;
+  } | null>(null);
   const [route, setRoute] = useState<RouteAhead | null>(null);
 
   const travelledRef = useRef(0);
@@ -311,6 +315,10 @@ export default function SceneRoot({ musicTracks }: SceneRootProps) {
       setFocusedStopId(null);
       playDoor();
       setWipeKey((key) => key + 1);
+      setArrival((current) => ({
+        id: target,
+        key: (current?.key ?? 0) + 1,
+      }));
       travelledRef.current = getStop(target).distance - APPROACH_DISTANCE;
       setActiveStop(target);
       setRecentreKey((key) => key + 1);
@@ -721,6 +729,22 @@ export default function SceneRoot({ musicTracks }: SceneRootProps) {
 
           {wipeKey > 0 ? (
             <div key={wipeKey} aria-hidden className="travel-wipe" />
+          ) : null}
+
+          {arrival ? (
+            <div
+              key={arrival.key}
+              aria-hidden
+              onAnimationEnd={() => setArrival(null)}
+              className="arrival-card"
+            >
+              <p className="font-mono text-[0.6rem] font-bold uppercase tracking-[0.3em] text-[#181818]/70">
+                Stop {String(getStop(arrival.id).number).padStart(2, "0")}
+              </p>
+              <p className="mt-1 font-display text-2xl leading-none text-[#181818] sm:text-3xl">
+                {getStop(arrival.id).room.title}
+              </p>
+            </div>
           ) : null}
 
           {openStopData ? (

@@ -199,6 +199,44 @@ body {
   }
 }
 
+/* Arriving names the place once, then gets out of the way of the world. */
+.arrival-card {
+  position: fixed;
+  left: 50%;
+  top: 38%;
+  z-index: 32;
+  pointer-events: none;
+  transform: translate(-50%, -50%);
+  padding: 0.85rem 1.6rem 0.95rem;
+  text-align: center;
+  background: #f2efe7;
+  border: 2px solid #181818;
+  box-shadow: 0 18px 40px -18px rgba(0, 0, 0, 0.6);
+  animation: arrival-card 2.6s ease-out forwards;
+}
+
+@keyframes arrival-card {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, calc(-50% + 10px));
+  }
+  12%,
+  72% {
+    opacity: 1;
+    transform: translate(-50%, -50%);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, calc(-50% - 8px));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .arrival-card {
+    animation-duration: 0.01s;
+  }
+}
+
 /* A visited stop leaves an ink seal on its panel: slightly tilted, double ring,
    like a passport stamp pressed by hand. */
 .stamp-seal {
