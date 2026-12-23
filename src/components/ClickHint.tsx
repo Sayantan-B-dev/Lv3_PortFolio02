@@ -7,13 +7,13 @@ type ClickHintProps = {
 };
 
 /** The little mouse glyph used wherever the backdrop resumes the room. */
-export function MouseIcon({ className = "h-[19px] w-[13px]" }: { className?: string }) {
+export function MouseIcon({ className = "" }: { className?: string }) {
   return (
     <svg
       viewBox="0 0 13 19"
       fill="none"
       aria-hidden="true"
-      className={`shrink-0 ${className}`}
+      className={`mouse-icon ${className}`}
     >
       <rect
         x="0.7"
@@ -38,8 +38,8 @@ export function ClickHint({
   label = CONTENT.ui.clickHint.default,
 }: ClickHintProps) {
   return (
-    <div className="pointer-events-none absolute inset-x-0 bottom-5 flex justify-center px-4">
-      <div className="glass-chip flex items-center gap-2 rounded-md px-3 py-1.5 text-[0.66rem] uppercase tracking-[0.18em] text-white/75">
+    <div className="click-hint">
+      <div className="glass-chip click-hint-chip">
         <MouseIcon />
         {label}
       </div>

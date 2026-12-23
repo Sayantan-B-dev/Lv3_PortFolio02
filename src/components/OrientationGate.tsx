@@ -43,13 +43,13 @@ export function OrientationGate() {
     <div
       role="status"
       aria-label={copy.ariaLabel}
-      className="absolute inset-0 z-[70] flex flex-col items-center justify-center gap-4 overflow-y-auto bg-[#dedbd2] px-6 py-8 text-center text-[#181818]"
+      className="orientation-gate"
     >
       <svg
         viewBox="0 0 48 48"
         fill="none"
         aria-hidden
-        className="h-16 w-16 text-[#181818] motion-safe:animate-pulse"
+        className="orientation-icon"
       >
         <rect
           x="16.5"
@@ -75,18 +75,10 @@ export function OrientationGate() {
         />
       </svg>
 
-      <p className="text-[0.72rem] font-semibold uppercase tracking-[0.32em] text-[#181818]/70">
-        {copy.eyebrow}
-      </p>
-      <p className="max-w-sm font-display text-2xl leading-tight text-[#181818]">
-        {copy.title}
-      </p>
-      <p className="max-w-xs text-sm leading-6 text-[#181818]/65">
-        {copy.body}
-      </p>
-      <p className="max-w-xs text-[0.68rem] uppercase tracking-[0.18em] text-[#181818]/50">
-        {copy.reloading}
-      </p>
+      <p className="orientation-eyebrow">{copy.eyebrow}</p>
+      <p className="orientation-title">{copy.title}</p>
+      <p className="orientation-body">{copy.body}</p>
+      <p className="orientation-note">{copy.reloading}</p>
     </div>
   );
 }

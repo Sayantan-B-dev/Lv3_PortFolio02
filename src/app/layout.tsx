@@ -31,7 +31,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className="h-full antialiased">
+    <html lang="en">
       {/* Self-hosted so the typeface and the 3D wall text also work offline. */}
       <link
         rel="preload"
@@ -47,7 +47,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         type="font/woff2"
         crossOrigin="anonymous"
       />
-      <body className="h-full overscroll-none bg-[#dedbd2] text-[#181818]">
+      <body>
         {children}
       </body>
     </html>

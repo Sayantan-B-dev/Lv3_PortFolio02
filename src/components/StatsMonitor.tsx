@@ -106,12 +106,10 @@ export function StatsMonitor() {
   const copy = CONTENT.ui.stats;
 
   return (
-    <div className="w-25 rounded-md border border-white/15 bg-black/70 px-3 py-2 text-[0.62rem] leading-4 text-white/70 backdrop-blur-sm">
-      <p className="text-[0.45rem] font-semibold uppercase tracking-[0.24em] text-white">
-        {copy.title}
-      </p>
+    <div className="stats-monitor">
+      <p className="stats-title">{copy.title}</p>
 
-      <dl className="mt-1 grid grid-cols-[auto_1fr] gap-x-2">
+      <dl className="stats-grid">
         <Row label={copy.labels.fps} value={sample.fps.toFixed(0)} alert={slow} />
         <Row
           label={copy.labels.frameMs}
@@ -163,12 +161,8 @@ function Row({
 }) {
   return (
     <>
-      <dt className="uppercase text-[0.45rem] tracking-[0.08em] text-white/60">{label}</dt>
-      <dd
-        className={`text-right text-[0.45rem]  tabular-nums ${alert ? "text-white" : "text-white/85"}`}
-      >
-        {value}
-      </dd>
+      <dt className="stats-label">{label}</dt>
+      <dd className={`stats-value${alert ? " is-alert" : ""}`}>{value}</dd>
     </>
   );
 }

@@ -474,7 +474,7 @@ export function WanderingCats({ onPet }: WanderingCatsProps) {
               zIndexRange={[10, 0]}
               style={{ pointerEvents: "none" }}
             >
-              <div className="glass-chip whitespace-nowrap rounded-md px-3 py-1.5 text-xs font-medium tracking-wide text-white">
+              <div className="glass-chip scene-prompt">
                 Click the cat to pet
               </div>
             </Html>

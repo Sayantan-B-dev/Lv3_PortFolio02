@@ -7,14 +7,6 @@ const nextConfig: NextConfig = {
   // and Next refuses dev HMR resources from origins it does not know.
   allowedDevOrigins: ["192.168.1.6"],
   partialPrefetching: true,
-  turbopack: {
-    rules: {
-      "*.css": {
-        loaders: ["@tailwindcss/turbopack"],
-        as: "*.css",
-      },
-    },
-  },
   // The disc cache reuses static media between reloads so the room-specific,
   // clip and music files don't get re-fetched on every reload. Setting them to a
   // public long-lived cache keeps them in the browser's disk cache until the tab

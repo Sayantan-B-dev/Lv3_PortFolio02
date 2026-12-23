@@ -462,7 +462,7 @@ export default function SceneRoot({ musicTracks }: SceneRootProps) {
   if (portrait) {
     return (
       <div
-        className="relative h-full w-full"
+        className="scene-root"
         data-quality={quality}
         onContextMenu={(event) => event.preventDefault()}
       >
@@ -473,7 +473,7 @@ export default function SceneRoot({ musicTracks }: SceneRootProps) {
 
   return (
     <div
-      className="relative h-full w-full"
+      className="scene-root"
       data-quality={quality}
       onContextMenu={(event) => event.preventDefault()}
     >
@@ -529,28 +529,28 @@ export default function SceneRoot({ musicTracks }: SceneRootProps) {
 
           {sceneReady ? (
             <div
-              className={`pointer-events-none absolute inset-0 z-20 ${
+              className={`scene-hud ${
                 coarsePointer ? "hud-pad-touch" : "hud-pad-pointer"
               }`}
             >
-              <header className="flex items-start justify-between gap-2">
+              <header className="hud-header">
                 <div
-                  className={`glass-chip rounded-lg ${
-                    coarsePointer ? "px-2.5 py-1.5" : "px-4 py-3"
+                  className={`glass-chip hud-world-chip${
+                    coarsePointer ? " is-compact" : ""
                   }`}
                 >
                   <WorldHeader stop={stop} compact={coarsePointer} />
                 </div>
 
-                <div className="flex flex-col items-end gap-1.5">
+                <div className="hud-status">
                   <div
-                    className={`glass-chip flex flex-col items-end rounded-lg ${
-                      coarsePointer ? "gap-1 px-2 py-1.5" : "gap-1.5 px-3 py-2"
+                    className={`glass-chip hud-progress-chip${
+                      coarsePointer ? " is-compact" : ""
                     }`}
                   >
                     <ol
-                      className={`flex items-center ${
-                        coarsePointer ? "gap-1.5" : "gap-2"
+                      className={`hud-progress-list${
+                        coarsePointer ? " is-compact" : ""
                       }`}
                       aria-label={CONTENT.ui.hud.roomProgressAria}
                     >
@@ -567,23 +567,17 @@ export default function SceneRoot({ musicTracks }: SceneRootProps) {
                           </span>
                           <span
                             aria-hidden
-                            className={`block rounded-sm transition-colors ${
-                              coarsePointer ? "h-1 w-4" : "h-1.5 w-6"
-                            } ${
-                              active
-                                ? "bg-white"
-                                : visited
-                                  ? "bg-white/70"
-                                  : "bg-white/25"
-                            }`}
+                            className={`hud-progress-bar${
+                              coarsePointer ? " is-compact" : ""
+                            }${active ? " is-active" : visited ? " is-visited" : ""}`}
                           />
                         </li>
                         );
                       })}
                     </ol>
                     <p
-                      className={`font-medium uppercase tracking-[0.24em] text-white/55 ${
-                        coarsePointer ? "text-[0.65rem]" : "text-[0.75rem]"
+                      className={`hud-progress-text${
+                        coarsePointer ? " is-compact" : ""
                       }`}
                     >
                       {CONTENT.ui.hud.roomOf(
@@ -594,8 +588,8 @@ export default function SceneRoot({ musicTracks }: SceneRootProps) {
                     </p>
                     {route ? (
                       <p
-                        className={`font-medium uppercase tracking-[0.18em] text-white/45 ${
-                          coarsePointer ? "text-[0.6rem]" : "text-[0.7rem]"
+                        className={`hud-route${
+                          coarsePointer ? " is-compact" : ""
                         }`}
                       >
                         {CONTENT.ui.hud.nextStop(
@@ -613,10 +607,8 @@ export default function SceneRoot({ musicTracks }: SceneRootProps) {
                     type="button"
                     onClick={openMap}
                     aria-label={CONTENT.ui.map.openAria}
-                    className={`pointer-events-auto glass-chip rounded-md font-semibold uppercase tracking-[0.2em] text-white/80 transition hover:bg-white/10 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white ${
-                      coarsePointer
-                        ? "px-2.5 py-1.5 text-[0.6rem]"
-                        : "px-3 py-2 text-[0.68rem]"
+                    className={`glass-chip hud-map-button${
+                      coarsePointer ? " is-compact" : ""
                     }`}
                   >
                     {CONTENT.ui.map.open}
@@ -625,20 +617,17 @@ export default function SceneRoot({ musicTracks }: SceneRootProps) {
               </header>
 
               {isLocked || (coarsePointer && !paused) ? (
-                <div
-                  aria-hidden
-                  className="absolute left-1/2 top-1/2 h-1.5 w-1.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-white ring-4 ring-black/40"
-                />
+                <div aria-hidden className="hud-crosshair" />
               ) : null}
 
               {focusedStop && !paused ? (
-                <div className="glass-chip absolute left-1/2 top-[56%] w-max max-w-[calc(100%-2rem)] -translate-x-1/2 rounded-md px-4 py-2 text-center text-sm font-medium text-white shadow-lg">
+                <div className="glass-chip hud-focus-prompt">
                   {coarsePointer ? (
                     <>Tap {focusedStop.room.title} to open</>
                   ) : (
                     <>
                       {CONTENT.ui.hud.doorPress}{" "}
-                      <span className="font-semibold">E</span>{" "}
+                      <span className="prompt-key">E</span>{" "}
                       {CONTENT.ui.hud.doorToEnter} {focusedStop.room.title}
                     </>
                   )}
@@ -647,7 +636,7 @@ export default function SceneRoot({ musicTracks }: SceneRootProps) {
 
               {coarsePointer ? (
                 <>
-                  <div className="pointer-events-auto absolute hud-thumb-left">
+                  <div className="hud-thumb-left">
                     <TouchJoystick
                       inputRef={moveInputRef}
                       label={CONTENT.ui.touch.move}
@@ -655,7 +644,7 @@ export default function SceneRoot({ musicTracks }: SceneRootProps) {
                     />
                   </div>
 
-                  <div className="pointer-events-auto absolute bottom-28 right-20 z-30 flex flex-col gap-2">
+                  <div className="touch-actions">
                     <button
                       type="button"
                       disabled={paused}
@@ -663,7 +652,7 @@ export default function SceneRoot({ musicTracks }: SceneRootProps) {
                         event.preventDefault();
                         touchActionRef.current?.jump();
                       }}
-                      className="h-12 w-14 rounded-lg border border-white/50 bg-black/45 text-[0.6rem] font-bold uppercase tracking-[0.14em] text-white backdrop-blur transition active:scale-95 disabled:opacity-40"
+                      className="touch-action-button"
                     >
                       {CONTENT.ui.touch.jump}
                     </button>
@@ -677,21 +666,21 @@ export default function SceneRoot({ musicTracks }: SceneRootProps) {
                       onPointerUp={() => touchActionRef.current?.crouch(false)}
                       onPointerCancel={() => touchActionRef.current?.crouch(false)}
                       onPointerLeave={() => touchActionRef.current?.crouch(false)}
-                      className="h-12 w-14 rounded-lg border border-white/50 bg-black/45 text-[0.6rem] font-bold uppercase tracking-[0.14em] text-white backdrop-blur transition active:scale-95 disabled:opacity-40"
+                      className="touch-action-button"
                     >
                       {CONTENT.ui.touch.crouch}
                     </button>
                   </div>
 
-                  <div className="absolute hud-thumb-right flex items-end gap-3">
-                    <div className="pointer-events-auto">
+                  <div className="hud-thumb-right">
+                    <div className="touch-control">
                       <TouchJoystick
                         inputRef={lookInputRef}
                         label={CONTENT.ui.touch.look}
                         disabled={paused}
                       />
                     </div>
-                    <div className="pointer-events-auto">
+                    <div className="touch-control">
                       <ProfileCard
                         onOpenOptions={() => setOptionsOpen(true)}
                         compact
@@ -700,18 +689,18 @@ export default function SceneRoot({ musicTracks }: SceneRootProps) {
                   </div>
                 </>
               ) : (
-                <div className="absolute inset-x-0 bottom-0 flex items-end gap-3 hud-bottom-bar">
-                  <div className="hidden shrink-0 lg:block lg:w-80">
+                <div className="hud-bottom-bar">
+                  <div className="hud-stats">
                     <StatsMonitor />
                   </div>
 
-                  <div className="flex flex-1 flex-col items-center gap-3">
-                    <p className="glass-chip hidden rounded-md px-3 py-1 text-center text-xs tracking-wide text-white/70 sm:block">
+                  <div className="hud-movement">
+                    <p className="glass-chip hud-movement-hint">
                       {movementHint}
                     </p>
                   </div>
 
-                  <div className="w-56 shrink-0 sm:w-64 lg:w-80">
+                  <div className="hud-profile">
                     <ProfileCard onOpenOptions={() => setOptionsOpen(true)} />
                   </div>
                 </div>
@@ -738,10 +727,10 @@ export default function SceneRoot({ musicTracks }: SceneRootProps) {
               onAnimationEnd={() => setArrival(null)}
               className="arrival-card"
             >
-              <p className="font-mono text-[0.6rem] font-bold uppercase tracking-[0.3em] text-[#181818]/70">
+              <p className="arrival-eyebrow">
                 Stop {String(getStop(arrival.id).number).padStart(2, "0")}
               </p>
-              <p className="mt-1 font-display text-2xl leading-none text-[#181818] sm:text-3xl">
+              <p className="arrival-title">
                 {getStop(arrival.id).room.title}
               </p>
             </div>
@@ -862,27 +851,13 @@ function WorldHeader({
 }) {
   return (
     <>
-      <p
-        className={`font-semibold uppercase text-white ${
-          compact
-            ? "text-[0.65rem] tracking-[0.2em]"
-            : "text-[0.75rem] tracking-[0.32em]"
-        }`}
-      >
+      <p className={`world-role${compact ? " is-compact" : ""}`}>
         {CONTENT.profile.role}
       </p>
-      <p
-        className={`text-white/65 ${
-          compact ? "mt-0.5 text-[0.7rem]" : "mt-1 text-sm"
-        }`}
-      >
+      <p className={`world-eyebrow${compact ? " is-compact" : ""}`}>
         {stop.room.eyebrow}
       </p>
-      <p
-        className={`mt-0.5 font-display leading-tight text-white ${
-          compact ? "text-sm" : "text-lg"
-        }`}
-      >
+      <p className={`world-title${compact ? " is-compact" : ""}`}>
         {stop.room.title}
       </p>
     </>
@@ -891,21 +866,19 @@ function WorldHeader({
 
 function LoadingWorld({ stop }: { stop: RoadStop }) {
   return (
-    <div className="flex h-full flex-col items-center justify-center gap-3 bg-[#dedbd2] px-6 text-center text-[#181818]">
-      <p className="text-xs font-semibold uppercase tracking-[0.3em] text-[#181818]/60">
-        {stop.room.eyebrow}
-      </p>
-      <p className="font-display text-3xl">{stop.room.title}</p>
+    <div className="loading-world">
+      <p className="loading-eyebrow">{stop.room.eyebrow}</p>
+      <p className="loading-title">{stop.room.title}</p>
     </div>
   );
 }
 
 function WebGLFallback() {
   return (
-    <div className="flex h-full flex-col items-center justify-center bg-[#181818] px-6 text-center text-white">
-      <div className="max-w-sm space-y-3">
-        <p className="font-display text-3xl">WebGL is unavailable</p>
-        <p className="text-sm leading-6 text-white/70">
+    <div className="webgl-fallback">
+      <div className="webgl-fallback-inner">
+        <p className="webgl-fallback-title">WebGL is unavailable</p>
+        <p className="webgl-fallback-body">
           This experience needs WebGL. Enable hardware acceleration or try a
           current browser, then reload the page.
         </p>

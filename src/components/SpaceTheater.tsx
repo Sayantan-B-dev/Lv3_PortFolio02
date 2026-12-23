@@ -497,9 +497,9 @@ export function SpaceTheater({
             zIndexRange={[10, 0]}
             style={{ pointerEvents: "none" }}
           >
-            <div className="glass-chip whitespace-nowrap rounded-md px-3 py-1.5 text-xs font-medium tracking-wide text-white">
-              <span className="pointer-coarse:hidden">{prompt.fine}</span>
-              <span className="hidden pointer-coarse:inline">{prompt.coarse}</span>
+            <div className="glass-chip scene-prompt">
+              <span className="prompt-fine">{prompt.fine}</span>
+              <span className="prompt-coarse">{prompt.coarse}</span>
             </div>
           </Html>
         ) : null}

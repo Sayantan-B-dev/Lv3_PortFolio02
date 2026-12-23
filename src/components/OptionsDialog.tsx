@@ -62,12 +62,10 @@ function SliderRow({
   onChange,
 }: SliderRowProps) {
   return (
-    <label className="block text-xs">
-      <span className="flex items-baseline justify-between gap-2">
-        <span className="text-white/80">{label}</span>
-        <span className="font-mono text-[0.8rem] text-white/55">
-          {display}
-        </span>
+    <label className="option-slider">
+      <span className="option-slider-head">
+        <span className="option-slider-label">{label}</span>
+        <span className="option-slider-value">{display}</span>
       </span>
       <input
         type="range"
@@ -76,7 +74,7 @@ function SliderRow({
         step={step}
         value={value}
         onChange={(event) => onChange(Number(event.target.value))}
-        className="mt-2 h-6 w-full accent-white"
+        className="option-slider-input"
       />
     </label>
   );
@@ -92,8 +90,7 @@ const SKY_OPTIONS: SpaceId[] = [
   "space6",
 ];
 
-const secondaryButton =
-  "min-h-11 rounded-md border border-white/20 px-4 py-2 text-[0.8rem] uppercase tracking-[0.16em] text-white/75 transition hover:border-white hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white";
+const secondaryButton = "option-button";
 
 export function OptionsDialog({
   room,
@@ -137,7 +134,7 @@ export function OptionsDialog({
 
   return (
     <div
-      className="absolute inset-0 z-30 flex items-start justify-center overflow-y-auto bg-black/40 p-4 backdrop-blur-md"
+      className="options-overlay"
       onClick={onClose}
     >
       <div
@@ -147,69 +144,59 @@ export function OptionsDialog({
         aria-modal="true"
         aria-labelledby="options-title"
         onClick={(event) => event.stopPropagation()}
-        className="glass relative my-auto w-full max-w-5xl rounded-lg p-4 text-white outline-none sm:p-6"
+        className="glass options-dialog"
       >
         <button
           type="button"
           onClick={onClose}
           aria-label={CONTENT.ui.menu.close}
-          className="absolute right-3 top-3 flex h-10 w-10 items-center justify-center rounded-md border border-white/20 text-xl leading-none text-white/80 transition hover:border-white hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+          className="options-close"
         >
           ×
         </button>
 
-        <header className="pr-12">
-          <p className="text-[0.75rem] font-semibold uppercase tracking-[0.4em] text-white">
-            {room.eyebrow}
-          </p>
+        <header className="options-header">
+          <p className="options-eyebrow">{room.eyebrow}</p>
           <h2
             id="options-title"
-            className={`mt-2 font-display ${coarsePointer ? "text-2xl" : "text-3xl"}`}
+            className={`options-title${coarsePointer ? " is-compact" : ""}`}
           >
             {room.title}
           </h2>
-          <p className="mt-2 max-w-xl text-sm leading-6 text-white/70">
-            {room.intro}
-          </p>
+          <p className="options-intro">{room.intro}</p>
         </header>
 
-        <div className="mt-5 grid gap-6 md:grid-cols-3 md:gap-0 md:divide-x md:divide-white/10">
-          <section aria-labelledby="options-profile" className="md:pr-6">
-            <h3
-              id="options-profile"
-              className="text-[0.75rem] font-semibold uppercase tracking-[0.28em] text-white"
-            >
+        <div className="options-grid">
+          <section
+            aria-labelledby="options-profile"
+            className="options-section-profile"
+          >
+            <h3 id="options-profile" className="options-heading">
               {CONTENT.ui.menu.profile}
             </h3>
 
-            <div className="mt-3 flex flex-col items-center gap-3">
+            <div className="options-profile-body">
               <div
-                className={`shrink-0 overflow-hidden rounded-md bg-black/80 ${
-                  coarsePointer ? "h-36 w-36" : "h-48 w-48 sm:h-56 sm:w-56"
-                }`}
+                className={`options-avatar${coarsePointer ? " is-compact" : ""}`}
               >
                 <ProfileAvatar />
               </div>
-              <ProfileFacts className="w-full max-w-56 text-sm leading-5" />
-              <a
-                href={LINKS.resume}
-                download
-                className={secondaryButton}
-              >
+              <ProfileFacts className="profile-facts-menu" />
+              <a href={LINKS.resume} download className={secondaryButton}>
                 {CONTENT.ui.menu.resume}
               </a>
             </div>
           </section>
 
-          <section aria-labelledby="options-settings" className="md:px-6">
-            <h3
-              id="options-settings"
-              className="text-[0.75rem] font-semibold uppercase tracking-[0.28em] text-white"
-            >
+          <section
+            aria-labelledby="options-settings"
+            className="options-section-settings"
+          >
+            <h3 id="options-settings" className="options-heading">
               {CONTENT.ui.menu.settings}
             </h3>
 
-            <div className="mt-3 space-y-4">
+            <div className="options-settings-list">
               <SliderRow
                 label={CONTENT.ui.menu.lookSensitivity}
                 value={sensitivity}
@@ -242,14 +229,14 @@ export function OptionsDialog({
                 onChange={onFovChange}
               />
 
-              <div className="text-xs">
-                <span className="text-white/80">
+              <div className="options-choice-block">
+                <span className="options-choice-label">
                   {CONTENT.ui.menu.quality}
                 </span>
                 <div
                   role="group"
                   aria-label={CONTENT.ui.menu.quality}
-                  className="mt-2 grid grid-cols-3 gap-1 rounded-md border border-white/15 p-1"
+                  className="options-choice-group"
                 >
                   {QUALITY_OPTIONS.map((option) => (
                     <button
@@ -257,11 +244,7 @@ export function OptionsDialog({
                       type="button"
                       onClick={() => onQualityChange(option)}
                       aria-pressed={quality === option}
-                      className={`min-h-9 rounded-sm px-2 text-[0.72rem] uppercase tracking-[0.12em] transition ${
-                        quality === option
-                          ? "bg-white text-black"
-                          : "text-white/65 hover:text-white"
-                      }`}
+                      className={`options-choice${quality === option ? " is-active" : ""}`}
                     >
                       {CONTENT.ui.menu.qualityLevels[option]}
                     </button>
@@ -269,14 +252,14 @@ export function OptionsDialog({
                 </div>
               </div>
 
-              <div className="text-xs">
-                <span className="text-white/80">
+              <div className="options-choice-block">
+                <span className="options-choice-label">
                   {CONTENT.ui.menu.sky}
                 </span>
                 <div
                   role="group"
                   aria-label={CONTENT.ui.menu.sky}
-                  className="mt-2 grid grid-cols-3 gap-1 rounded-md border border-white/15 p-1"
+                  className="options-choice-group"
                 >
                   {SKY_OPTIONS.map((option, index) => (
                     <button
@@ -284,11 +267,7 @@ export function OptionsDialog({
                       type="button"
                       onClick={() => onSkyChange(option)}
                       aria-pressed={sky === option}
-                      className={`min-h-9 rounded-sm px-2 text-[0.72rem] uppercase tracking-[0.12em] transition ${
-                        sky === option
-                          ? "bg-white text-black"
-                          : "text-white/65 hover:text-white"
-                      }`}
+                      className={`options-choice${sky === option ? " is-active" : ""}`}
                     >
                       {CONTENT.ui.menu.skyLevels(index)}
                     </button>
@@ -297,7 +276,7 @@ export function OptionsDialog({
               </div>
             </div>
 
-            <div className="mt-4 flex flex-wrap items-center gap-2">
+            <div className="options-actions">
               <button
                 type="button"
                 onClick={onRecentre}
@@ -310,65 +289,72 @@ export function OptionsDialog({
               </button>
             </div>
 
-            <div className="mt-4 empty:hidden">
+            <div className="options-install">
               <InstallApp />
             </div>
           </section>
 
-          <section aria-labelledby="options-controls" className="md:pl-6">
-            <h3
-              id="options-controls"
-              className="text-[0.75rem] font-semibold uppercase tracking-[0.28em] text-white"
-            >
+          <section
+            aria-labelledby="options-controls"
+            className="options-section-controls"
+          >
+            <h3 id="options-controls" className="options-heading">
               {CONTENT.ui.menu.controls}
             </h3>
 
             {coarsePointer ? (
-              <ul className="mt-3 space-y-2 text-xs leading-5 text-white/70">
+              <ul className="options-control-list">
                 {Object.values(CONTENT.ui.menu.touchControls).map((line) => (
                   <li key={line}>{line}</li>
                 ))}
               </ul>
             ) : (
-              <ul className="mt-3 space-y-2 text-xs leading-5 text-white/70">
+              <ul className="options-control-list">
                 <li>
-                  <span className="font-semibold text-white">{controls.walkKeys}</span> {controls.walk} ·{" "}
-                  <span className="font-semibold text-white">{controls.runKeys}</span> {controls.run}
+                  <span className="option-key">{controls.walkKeys}</span>{" "}
+                  {controls.walk} · <span className="option-key">{controls.runKeys}</span>{" "}
+                  {controls.run}
                 </li>
                 <li>
-                  <span className="font-semibold text-white">{controls.jumpKeys}</span> {controls.jump} ·{" "}
-                  <span className="font-semibold text-white">{controls.crouchKeys}</span> {controls.crouch}
+                  <span className="option-key">{controls.jumpKeys}</span>{" "}
+                  {controls.jump} · <span className="option-key">{controls.crouchKeys}</span>{" "}
+                  {controls.crouch}
                 </li>
                 <li>
-                  <span className="font-semibold text-white">{controls.lookKeys}</span> {controls.look} ·{" "}
-                  {controls.lookFine}
+                  <span className="option-key">{controls.lookKeys}</span>{" "}
+                  {controls.look} · {controls.lookFine}
                 </li>
                 <li>
-                  <span className="font-semibold text-white">{controls.enterKeys}</span> {controls.enter}
+                  <span className="option-key">{controls.enterKeys}</span>{" "}
+                  {controls.enter}
                 </li>
                 <li>
-                  <span className="font-semibold text-white">{controls.mapKeys}</span> {controls.map}
+                  <span className="option-key">{controls.mapKeys}</span>{" "}
+                  {controls.map}
                 </li>
                 <li>
-                  <span className="font-semibold text-white">{controls.interactKeys}</span> {controls.interact}
+                  <span className="option-key">{controls.interactKeys}</span>{" "}
+                  {controls.interact}
                 </li>
                 <li>
-                  <span className="font-semibold text-white">{controls.noteKeys}</span> {controls.note}
+                  <span className="option-key">{controls.noteKeys}</span>{" "}
+                  {controls.note}
                 </li>
                 <li>
-                  <span className="font-semibold text-white">{controls.menuKeys}</span> {controls.menu}
+                  <span className="option-key">{controls.menuKeys}</span>{" "}
+                  {controls.menu}
                 </li>
               </ul>
             )}
 
-            <p className="mt-4 flex flex-wrap items-center justify-center gap-2 rounded-md border border-white/30 bg-white/10 px-3 py-2 text-center text-xs font-medium tracking-wide text-white">
+            <p className="options-hint">
               {coarsePointer ? (
                 CONTENT.ui.menu.tapOutside
               ) : (
                 <>
-                  <MouseIcon className="h-4 w-3 text-white/80" />
+                  <MouseIcon className="mouse-icon-menu" />
                   {CONTENT.ui.menu.clickOutside} ·{" "}
-                  <span className="font-semibold text-white">{controls.menuKeys}</span>{" "}
+                  <span className="option-key">{controls.menuKeys}</span>{" "}
                   {CONTENT.ui.menu.closeWithEsc}
                 </>
               )}
@@ -376,7 +362,7 @@ export function OptionsDialog({
           </section>
         </div>
 
-        <footer className="mt-5 border-t border-white/10 pt-4">
+        <footer className="options-footer">
           <MusicControls
             title={musicTitle}
             playing={musicPlaying}

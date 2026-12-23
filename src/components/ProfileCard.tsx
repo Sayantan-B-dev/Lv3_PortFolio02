@@ -19,7 +19,7 @@ export function ProfileAvatar({ delayMs = 0 }: { delayMs?: number }) {
   }, [delayMs, ready]);
 
   if (!ready) {
-    return <div className="h-full w-full animate-pulse bg-neutral-800" />;
+    return <div className="profile-avatar-placeholder" />;
   }
 
   return (
@@ -28,7 +28,7 @@ export function ProfileAvatar({ delayMs = 0 }: { delayMs?: number }) {
       alt={CONTENT.profile.name}
       loading="lazy"
       decoding="async"
-      className="h-full w-full object-cover object-top grayscale"
+      className="profile-avatar-image"
     />
   );
 }
@@ -47,9 +47,6 @@ export function ProfileFacts({
   compact = false,
 }: ProfileFactsProps) {
   const labels = CONTENT.ui.profileFacts;
-  const row = stacked
-    ? "space-y-0.5"
-    : "flex items-baseline justify-between gap-2";
 
   const facts: { label: string; value: string; script?: boolean }[] = [
     { label: labels.name, value: CONTENT.profile.name, script: true },
@@ -59,26 +56,14 @@ export function ProfileFacts({
   ];
 
   return (
-    <dl className={`${compact ? "space-y-0.5" : "space-y-1.5"} ${className}`}>
+    <dl
+      className={`profile-facts${compact ? " is-compact" : ""}${stacked ? " is-stacked" : ""} ${className}`}
+    >
       {facts.map((fact) => (
-        <div key={fact.label} className={row}>
-          <dt
-            className={`uppercase tracking-[0.18em] text-white/40 ${
-              compact ? "text-[0.55rem]" : "text-[0.75rem]"
-            }`}
-          >
-            {fact.label}
-          </dt>
+        <div key={fact.label} className="profile-fact-row">
+          <dt className="profile-fact-label">{fact.label}</dt>
           <dd
-            className={`break-words text-white ${
-              compact
-                ? fact.script
-                  ? "font-script text-sm leading-4"
-                  : "font-mono text-[0.68rem] leading-4"
-                : fact.script
-                  ? "font-script text-lg"
-                  : "font-mono text-sm leading-5"
-            } ${stacked ? "" : "min-w-0 truncate text-right"}`}
+            className={`profile-fact-value${fact.script ? " is-script" : ""}`}
           >
             {fact.value}
           </dd>
@@ -100,7 +85,7 @@ export function ProfileCard({
 }: ProfileCardProps) {
   if (compact) {
     return (
-      <div className="flex flex-col items-end gap-1">
+      <div className="profile-card-compact">
         <div
           role="button"
           tabIndex={0}
@@ -111,9 +96,9 @@ export function ProfileCard({
             event.preventDefault();
             onOpenOptions();
           }}
-          className="glass pointer-events-auto flex h-16 w-16 cursor-pointer touch-none items-center justify-center overflow-hidden rounded-lg p-1 transition hover:border-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white active:scale-95"
+          className="glass profile-card-avatar-button"
         >
-          <div className="h-full w-full overflow-hidden rounded-md bg-black/80">
+          <div className="profile-card-avatar-frame">
             <ProfileAvatar />
           </div>
         </div>
@@ -122,21 +107,21 @@ export function ProfileCard({
   }
 
   return (
-    <div className="flex w-full flex-col items-end gap-1">
-      <div className="glass w-fit rounded-md p-1.5">
-        <div className="flex items-center gap-2">
-          <div className="h-12 w-12 shrink-0 overflow-hidden rounded-sm bg-black/80 sm:h-14 sm:w-14">
+    <div className="profile-card">
+      <div className="glass profile-card-panel">
+        <div className="profile-card-row">
+          <div className="profile-card-avatar">
             <ProfileAvatar delayMs={1200} />
           </div>
 
-          <ProfileFacts stacked compact className="min-w-0" />
+          <ProfileFacts stacked compact className="profile-facts-card" />
         </div>
       </div>
 
       <button
         type="button"
         onClick={onOpenOptions}
-        className="glass-chip pointer-events-auto inline-flex min-h-8 items-center gap-1 rounded-md px-2 py-1 text-[0.68rem] font-medium uppercase tracking-[0.14em] text-white/75 transition hover:border-white hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+        className="glass-chip profile-card-menu"
       >
         <span>{CONTENT.ui.profileFacts.menuMobile}</span>
       </button>

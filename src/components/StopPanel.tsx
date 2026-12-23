@@ -23,7 +23,7 @@ function PosterArt({ variant }: { variant: number }) {
     <svg
       viewBox="0 0 300 400"
       aria-hidden
-      className="h-full w-full"
+      className="poster-art-svg"
       preserveAspectRatio="xMidYMid slice"
     >
       <rect width="300" height="400" fill="#f4f1ea" />
@@ -83,7 +83,7 @@ function Poster({
 
   const body = (
     <>
-      <div className="relative aspect-[3/4] w-full overflow-hidden border-2 border-[#181818] bg-[#f4f1ea]">
+      <div className="poster-frame">
         {showImage ? (
           <img
             src={frame.image}
@@ -91,41 +91,31 @@ function Poster({
             loading="lazy"
             decoding="async"
             onError={() => setImageFailed(true)}
-            className="h-full w-full object-cover grayscale"
+            className="poster-image"
           />
         ) : (
           <PosterArt variant={index % 4} />
         )}
-        <span className="absolute left-2 top-2 border border-[#181818] bg-[#f4f1ea] px-1.5 py-0.5 font-mono text-[0.65rem] font-bold text-[#181818]">
+        <span className="poster-number">
           {String(index + 1).padStart(2, "0")}
         </span>
       </div>
-      <p className="mt-2 text-sm font-bold leading-tight text-[#181818]">
-        {frame.caption}
-      </p>
+      <p className="poster-caption">{frame.caption}</p>
       {frame.subcaption ? (
-        <p className="mt-0.5 text-xs leading-5 text-[#181818]/65">
-          {frame.subcaption}
-        </p>
+        <p className="poster-subcaption">{frame.subcaption}</p>
       ) : null}
       {href ? (
-        <p className="mt-1 font-mono text-[0.65rem] font-bold uppercase tracking-[0.16em] text-[#181818]/60">
-          {CONTENT.ui.stopPanel.openLink} ↗
-        </p>
+        <p className="poster-link-hint">{CONTENT.ui.stopPanel.openLink} ↗</p>
       ) : null}
     </>
   );
 
   if (!href) {
-    return <div className="block w-full text-left">{body}</div>;
+    return <div className="poster-static">{body}</div>;
   }
 
   return (
-    <button
-      type="button"
-      onClick={() => onOpenLink(href)}
-      className="group block w-full rounded-sm text-left transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#181818] hover:-translate-y-0.5"
-    >
+    <button type="button" onClick={() => onOpenLink(href)} className="poster-button">
       {body}
     </button>
   );
@@ -139,19 +129,17 @@ function Note({
   onOpenLink: (href: string) => void;
 }) {
   return (
-    <article className="border border-[#181818]/30 bg-[#f7f5ef] p-3">
-      <h4 className="text-sm font-bold text-[#181818]">{note.label}</h4>
-      <p className="mt-1 text-sm leading-6 text-[#181818]/80">
-        {note.message}
-      </p>
+    <article className="stop-note">
+      <h4 className="stop-note-title">{note.label}</h4>
+      <p className="stop-note-message">{note.message}</p>
       {note.links?.length ? (
-        <div className="mt-2 flex flex-wrap gap-2">
+        <div className="stop-note-links">
           {note.links.map((link) => (
             <button
               key={`${note.id}-${link.href}`}
               type="button"
               onClick={() => onOpenLink(link.href)}
-              className="border border-[#181818]/40 px-2 py-1 font-mono text-[0.65rem] font-bold uppercase tracking-[0.14em] text-[#181818] transition hover:bg-[#181818] hover:text-[#f4f1ea] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#181818]"
+              className="stop-note-link"
             >
               {link.label} ↗
             </button>
@@ -181,7 +169,7 @@ export function StopPanel({
 
   return (
     <div
-      className="fixed inset-0 z-40 flex items-center justify-center bg-black/65 p-3 backdrop-blur-sm sm:p-6"
+      className="stop-overlay"
       onClick={onClose}
     >
       <section
@@ -191,59 +179,46 @@ export function StopPanel({
         aria-modal="true"
         aria-labelledby="stop-title"
         onClick={(event) => event.stopPropagation()}
-        className="relative max-h-full w-full max-w-5xl overflow-y-auto rounded-lg border-2 border-[#181818] bg-[#f2efe7] p-4 text-[#181818] shadow-[0_24px_80px_rgba(0,0,0,0.45)] outline-none sm:p-7"
+        className="stop-panel"
       >
-        <header className="flex items-start justify-between gap-4 border-b-2 border-[#181818] pb-4">
+        <header className="stop-header">
           <div>
-            <p className="font-mono text-[0.68rem] font-bold uppercase tracking-[0.26em] text-[#181818]/70">
+            <p className="stop-kicker">
               Stop {String(stop.number).padStart(2, "0")} · {stop.room.eyebrow}
             </p>
-            <h2
-              id="stop-title"
-              className="mt-1 font-display text-3xl leading-tight sm:text-4xl"
-            >
+            <h2 id="stop-title" className="stop-title">
               {stop.room.title}
             </h2>
-            <p className="mt-2 max-w-2xl text-sm leading-6 text-[#181818]/75">
-              {stop.room.intro}
-            </p>
+            <p className="stop-intro">{stop.room.intro}</p>
           </div>
-          <div className="flex shrink-0 items-start gap-3">
+          <div className="stop-header-actions">
             {stamped ? (
               <div
                 aria-label={strings.stamp}
-                className="stamp-seal hidden h-16 w-16 flex-col items-center justify-center rounded-full border-2 border-[#181818] text-center leading-none sm:flex"
+                className="stamp-seal stop-stamp"
               >
-                <span className="font-display text-xl">
+                <span className="stop-stamp-number">
                   {String(stop.number).padStart(2, "0")}
                 </span>
-                <span className="mt-1 font-mono text-[0.5rem] font-bold uppercase tracking-[0.12em]">
-                  {strings.stamp}
-                </span>
+                <span className="stop-stamp-label">{strings.stamp}</span>
               </div>
             ) : null}
             <button
               type="button"
               onClick={onClose}
               aria-label={strings.close}
-              className="flex h-10 w-10 shrink-0 items-center justify-center border-2 border-[#181818] text-xl leading-none transition hover:bg-[#181818] hover:text-[#f4f1ea] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#181818]"
+              className="stop-close"
             >
               ×
             </button>
           </div>
         </header>
 
-        <div className="mt-5 grid gap-6 lg:grid-cols-[1.05fr_0.95fr]">
+        <div className="stop-body">
           <section aria-label={strings.frames}>
-            <h3 className="text-[0.68rem] font-bold uppercase tracking-[0.24em]">
-              {strings.frames}
-            </h3>
+            <h3 className="stop-section-title">{strings.frames}</h3>
             <div
-              className={`mt-3 grid gap-4 ${
-                frames.length === 1
-                  ? "max-w-xs grid-cols-1"
-                  : "grid-cols-2 sm:grid-cols-3"
-              }`}
+              className={`stop-frames${frames.length === 1 ? " is-single" : ""}`}
             >
               {frames.map((frame, index) => (
                 <Poster
@@ -257,10 +232,8 @@ export function StopPanel({
           </section>
 
           <section aria-label={strings.notes}>
-            <h3 className="text-[0.68rem] font-bold uppercase tracking-[0.24em]">
-              {strings.notes}
-            </h3>
-            <div className="mt-3 space-y-3">
+            <h3 className="stop-section-title">{strings.notes}</h3>
+            <div className="stop-notes">
               {notes.map((note) => (
                 <Note key={note.id} note={note} onOpenLink={onOpenLink} />
               ))}
@@ -268,23 +241,19 @@ export function StopPanel({
           </section>
         </div>
 
-        <footer className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t-2 border-[#181818] pt-4">
-          <p className="font-mono text-[0.65rem] font-bold uppercase tracking-[0.18em] text-[#181818]/60">
+        <footer className="stop-footer">
+          <p className="stop-footer-meta">
             Stop {stop.number} of {STOP_COUNT} ·{" "}
             {stop.side > 0 ? "right" : "left"} side of the road
           </p>
-          <div className="flex flex-wrap gap-2">
-            <button
-              type="button"
-              onClick={onClose}
-              className="border-2 border-[#181818] px-4 py-2 text-[0.72rem] font-bold uppercase tracking-[0.16em] transition hover:bg-[#181818] hover:text-[#f4f1ea] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#181818]"
-            >
+          <div className="stop-footer-actions">
+            <button type="button" onClick={onClose} className="stop-button">
               {strings.walkOn}
             </button>
             <button
               type="button"
               onClick={() => onTravel(next.id)}
-              className="border-2 border-[#181818] bg-[#181818] px-4 py-2 text-[0.72rem] font-bold uppercase tracking-[0.16em] text-[#f4f1ea] transition hover:bg-[#f4f1ea] hover:text-[#181818] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#181818]"
+              className="stop-button stop-button-primary"
             >
               {strings.nextStop}: {next.room.title}
             </button>

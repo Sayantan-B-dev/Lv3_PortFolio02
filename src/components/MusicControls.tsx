@@ -18,15 +18,14 @@ type MusicControlsProps = {
   onSeek: (value: number) => void;
 };
 
-const buttonClass =
-  "inline-flex h-9 w-9 items-center justify-center rounded-md border border-white/20 text-white/75 transition hover:border-white hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white disabled:opacity-40";
+const buttonClass = "music-button";
 
 function Icon({ children }: { children: ReactNode }) {
   return (
     <svg
       viewBox="0 0 24 24"
       aria-hidden
-      className="h-4 w-4"
+      className="music-icon"
       fill="currentColor"
     >
       {children}
@@ -100,12 +99,10 @@ export function MusicControls({
   onSeek,
 }: MusicControlsProps) {
   return (
-    <div className="mx-auto flex w-full max-w-md flex-col items-center gap-2 text-center">
-      <p className="text-[0.7rem] font-semibold uppercase tracking-[0.3em] text-white">
-        {CONTENT.ui.music.title}
-      </p>
+    <div className="music-controls">
+      <p className="music-title">{CONTENT.ui.music.title}</p>
 
-      <div className="flex items-center justify-center gap-2">
+      <div className="music-buttons">
         <button
           type="button"
           onClick={onPrevious}
@@ -145,15 +142,14 @@ export function MusicControls({
         </button>
       </div>
 
-      <p
-        aria-live="polite"
-        className="w-full truncate text-[0.8rem] text-white/65"
-      >
+      <p aria-live="polite" className="music-track">
         {title}
       </p>
 
-      <div className="flex w-full items-center gap-2 font-mono text-[0.68rem] text-white/55">
-        <span className="w-8 text-right">{clock(currentTime)}</span>
+      <div className="music-timeline">
+        <span className="music-time music-time-current">
+          {clock(currentTime)}
+        </span>
         <input
           type="range"
           min={0}
@@ -162,13 +158,15 @@ export function MusicControls({
           value={Math.min(currentTime, Math.max(1, duration))}
           onChange={(event) => onSeek(Number(event.target.value))}
           aria-label={CONTENT.ui.music.playback}
-          className="h-5 min-w-0 flex-1 accent-white"
+          className="music-range"
         />
-        <span className="w-8 text-left">{clock(duration)}</span>
+        <span className="music-time music-time-duration">
+          {clock(duration)}
+        </span>
       </div>
 
-      <label className="flex w-full items-center gap-2 text-[0.65rem] uppercase tracking-[0.16em] text-white/45">
-        <span className="w-14 text-left">{CONTENT.ui.music.volume}</span>
+      <label className="music-volume">
+        <span className="music-volume-label">{CONTENT.ui.music.volume}</span>
         <input
           type="range"
           min={0}
@@ -177,9 +175,9 @@ export function MusicControls({
           value={volume}
           onChange={(event) => onVolumeChange(Number(event.target.value))}
           aria-label={CONTENT.ui.music.volumeAria}
-          className="h-5 min-w-0 flex-1 accent-white"
+          className="music-range"
         />
-        <span className="w-8 text-right font-mono text-[0.68rem] tracking-normal text-white/60">
+        <span className="music-volume-value">
           {Math.round(volume * 100)}%
         </span>
       </label>
