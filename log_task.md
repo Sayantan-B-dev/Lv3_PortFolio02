@@ -77,3 +77,10 @@ Black-and-white hand-cut paper-art portfolio: endless looping road around a glob
 - [*] Road band uses the asphalt tile extracted from `low_road.glb` (`public/images/road-asphalt.jpg`), loaded in the world intro; pavement strips added.
 - [*] `low_road.glb` and `lowpoly_city_street_pack...glb` only contribute a texture / 3 buildings; the rest are unused.
 - Note: `scripts/build-file-index.mjs` was already broken (lists removed models); index not regenerated.
+
+## 2026-12-24 City density and life pass
+- [*] Removed the street pack model and its `CITY_MODELS.street` reference.
+- [*] `cityModels.ts`: buildings now fill the whole globe in curved rows on both sides of the road, with stop clearance only near the road, varied tints/types, no same-type neighbors within a ring, and bases sunk below the pavement.
+- [*] `CityLife.tsx`: added instanced two-way cars with spinning wheels, articulated walking pedestrians, and pavement lamps.
+- [*] Soft drifting sprite clouds in `PaperWorld.tsx` using procedural `cloudTexture` in `paperTextures.ts`; city life pauses with the scene and respects reduced motion.
+- [*] Verified with `npx tsc --noEmit` and a headful Chrome orbit smoke test (no runtime errors). Stats at 1280x800 dev: about 151 draws, 685k triangles, 49 FPS. Lint/build not run per project rule.

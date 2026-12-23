@@ -16,6 +16,7 @@ import {
   RepeatWrapping,
   SphereGeometry,
   Vector3,
+  type Sprite,
   type Texture,
 } from "three";
 import {
@@ -35,9 +36,11 @@ import {
 import type { RoomId } from "@/content/rooms";
 import { MODELS, ROAD_TEXTURE_URL, type SpaceId } from "@/content/models";
 import { ensureWorldImage, ensureWorldModel, getImageTexture, getPreparedModel } from "./assets";
+import { CityLife } from "./CityLife";
 import { PaperProps } from "./PaperProps";
 import { RoadCats } from "./RoadCats";
 import {
+  cloudTexture,
   globeTexture,
   introTexture,
   paperTexture,
@@ -527,8 +530,21 @@ function Sky({ sky }: { sky: SpaceId }) {
   );
 }
 
+type CloudSpec = {
+  angle: number;
+  radius: number;
+  height: number;
+  speed: number;
+  phase: number;
+  width: number;
+  heightScale: number;
+  variant: number;
+  opacity: number;
+};
+
 function Clouds({ paused }: { paused: boolean }) {
-  const group = useRef<Group>(null);
+  const sprites = useRef<Array<Sprite | null>>([]);
+  const time = useRef(0);
   const reduceMotion = useRef(false);
 
   useEffect(() => {
@@ -537,60 +553,71 @@ function Clouds({ paused }: { paused: boolean }) {
     ).matches;
   }, []);
 
-  const clouds = useMemo(() => {
-    const list: {
-      position: [number, number, number];
-      rotation: number;
-      scale: number;
-    }[] = [];
-    for (let index = 0; index < 9; index += 1) {
+  const maps = useMemo(
+    () => [cloudTexture(0), cloudTexture(1), cloudTexture(2)],
+    [],
+  );
+
+  const clouds = useMemo<CloudSpec[]>(() => {
+    const list: CloudSpec[] = [];
+    for (let index = 0; index < 14; index += 1) {
       const angle = index * 2.399963 + 0.4;
-      const radius = 54 + ((index * 17) % 30);
       list.push({
-        position: [
-          Math.cos(angle) * radius,
-          22 + ((index * 11) % 18),
-          Math.sin(angle) * radius,
-        ],
-        rotation: angle,
-        scale: 1.6 + ((index * 7) % 10) / 10,
+        angle,
+        radius: 56 + ((index * 17) % 36),
+        height: 24 + ((index * 11) % 22),
+        speed: 0.004 + ((index * 7) % 8) * 0.0009,
+        phase: index * 1.37,
+        width: 26 + ((index * 13) % 22),
+        heightScale: 9 + ((index * 5) % 8),
+        variant: index % maps.length,
+        opacity: 0.72 + ((index * 3) % 5) * 0.045,
       });
     }
     return list;
-  }, []);
+  }, [maps.length]);
 
   useFrame((_, delta) => {
-    const cloudGroup = group.current;
-    if (!cloudGroup || paused || reduceMotion.current) return;
-    cloudGroup.rotation.y += Math.min(delta, 0.05) * 0.0035;
+    if (!paused && !reduceMotion.current) {
+      time.current += Math.min(delta, 0.05);
+    }
+
+    clouds.forEach((cloud, index) => {
+      const sprite = sprites.current[index];
+      if (!sprite) return;
+      const angle = cloud.angle + time.current * cloud.speed;
+      const radius = cloud.radius + Math.sin(time.current * 0.03 + cloud.phase) * 1.5;
+      sprite.position.set(
+        Math.cos(angle) * radius,
+        cloud.height + Math.sin(time.current * 0.07 + cloud.phase) * 0.8,
+        Math.sin(angle) * radius,
+      );
+    });
   });
 
   return (
-    <group ref={group}>
+    <group>
       {clouds.map((cloud, index) => (
-        <group
+        <sprite
           key={`cloud-${index}`}
-          position={cloud.position}
-          rotation={[0, cloud.rotation, 0]}
-          scale={cloud.scale}
+          ref={(node) => {
+            sprites.current[index] = node;
+          }}
+          position={[
+            Math.cos(cloud.angle) * cloud.radius,
+            cloud.height,
+            Math.sin(cloud.angle) * cloud.radius,
+          ]}
+          scale={[cloud.width, cloud.heightScale, 1]}
         >
-          <mesh position={[0, -0.45, 0]} scale={[5, 0.6, 2.4]}>
-            <sphereGeometry args={[1, 16, 10]} />
-            <meshBasicMaterial color="#d8d4ca" />
-          </mesh>
-          <mesh scale={[4, 1.15, 2]}>
-            <sphereGeometry args={[1, 16, 10]} />
-            <meshBasicMaterial color="#f7f5ef" />
-          </mesh>
-          <mesh position={[3.1, 0.12, 0.1]} scale={[3, 0.95, 1.6]}>
-            <sphereGeometry args={[1, 16, 10]} />
-            <meshBasicMaterial color="#f7f5ef" />
-          </mesh>
-          <mesh position={[-3, 0.05, 0.2]} scale={[2.6, 0.85, 1.4]}>
-            <sphereGeometry args={[1, 16, 10]} />
-            <meshBasicMaterial color="#f2efe7" />
-          </mesh>
-        </group>
+          <spriteMaterial
+            map={maps[cloud.variant]}
+            transparent
+            opacity={cloud.opacity}
+            depthWrite={false}
+            toneMapped={false}
+          />
+        </sprite>
       ))}
     </group>
   );
@@ -658,6 +685,7 @@ export function PaperWorld({
       <Sky sky={sky} />
       <Globe />
       <PaperProps />
+      <CityLife paused={paused} />
       <RoadCats />
       <Sun />
       <Clouds paused={paused} />

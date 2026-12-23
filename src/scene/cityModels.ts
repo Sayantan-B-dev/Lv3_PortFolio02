@@ -1,5 +1,6 @@
 import {
   Box3,
+  Color,
   Float32BufferAttribute,
   InstancedMesh,
   Matrix4,
@@ -15,11 +16,12 @@ import { CITY_MODELS } from "@/content/models";
 import {
   CAMERA_START_ANGLE,
   GLOBE_RADIUS,
+  isNearStopZone,
   ROAD_LATITUDE,
   ROAD_STOPS,
+  STOP_CLEAR_ANGLE,
   surfaceBasis,
   surfacePoint,
-  wrapAngle,
 } from "@/content/road";
 import { ensureWorldModel, getModelScene } from "./assets";
 
@@ -29,31 +31,20 @@ import { ensureWorldModel, getModelScene } from "./assets";
  * instanced along the road, so a whole city block costs a handful of draw
  * calls whatever the prop count.
  */
-export type CityLayer =
-  | "trees"
-  | "near"
-  | "mid"
-  | "skyline"
-  | "maple"
-  | "oldTree";
+export type CityLayer = "trees" | "city" | "maple" | "oldTree";
 
-/** Light files first; the heavy packs fill in behind the visitor. */
+/** Light files first; the city fills the road, then extra trees fill the walk. */
 export const CITY_LOAD_ORDER: readonly CityLayer[] = [
   "trees",
-  "near",
+  "city",
   "oldTree",
-  "skyline",
-  "mid",
   "maple",
 ];
 
-/** Layers skipped on the `low` tier: they are the biggest downloads. */
-export const CITY_HEAVY_LAYERS: readonly CityLayer[] = [
-  "oldTree",
-  "skyline",
-  "mid",
-  "maple",
-];
+/** Tree layers skipped on the `low` tier; the buildings always load. */
+export const CITY_HEAVY_LAYERS: readonly CityLayer[] = ["oldTree", "maple"];
+
+export type CityPieceKind = "house" | "tower";
 
 export type CityPiecePart = {
   geometry: BufferGeometry;
@@ -62,6 +53,7 @@ export type CityPiecePart = {
 
 export type CityPiece = {
   id: string;
+  kind: CityPieceKind;
   parts: CityPiecePart[];
   /** Metres, after baking the file's transforms and dropping it on y = 0. */
   size: Vector3;
@@ -160,7 +152,9 @@ type LayerSpec = {
   rows: RowSpec[];
 };
 
-const LAYERS: Record<CityLayer, LayerSpec> = {
+type TreeLayer = Exclude<CityLayer, "city">;
+
+const LAYERS: Record<TreeLayer, LayerSpec> = {
   trees: {
     url: CITY_MODELS.trees,
     pick: (scene) => {
@@ -181,90 +175,11 @@ const LAYERS: Record<CityLayer, LayerSpec> = {
         target: 3.2,
         spread: 0.18,
         turn: "random",
-        stopClearance: 0.05,
+        stopClearance: STOP_CLEAR_ANGLE,
         sink: 0.22,
         // Slots 2 and 5 of each group of six belong to the two big trees.
         keep: (index) => ![2, 5].includes(index % 6),
         seed: 11,
-      },
-    ],
-  },
-  near: {
-    url: CITY_MODELS.building,
-    pick: (scene) => [scene],
-    rows: [
-      {
-        // The front wall of the street: one house per slot, no gaps.
-        offset: 8.6,
-        count: 24,
-        fit: "width",
-        target: 7,
-        spread: 0.08,
-        turn: "facing",
-        stopClearance: 0.17,
-        sink: 0.05,
-        seed: 31,
-      },
-    ],
-  },
-  mid: {
-    url: CITY_MODELS.street,
-    pick: (scene) => {
-      const found: Object3D[] = [];
-      scene.traverse((node) => {
-        const mesh = node as Mesh;
-        // Loader-sanitised name: "Cube.045_batiment1.008_0" -> "Cube045_...".
-        if (
-          mesh.isMesh &&
-          /^Cube0(45|46|47)_batiment1(004|007|008)/.test(mesh.name)
-        ) {
-          found.push(mesh);
-        }
-      });
-      return found;
-    },
-    rows: [
-      {
-        // Second wall behind the houses, closing the gaps between them.
-        offset: 13,
-        count: 18,
-        fit: "width",
-        target: 6.6,
-        spread: 0.1,
-        turn: "facing",
-        stopClearance: 0.1,
-        sink: 0.05,
-        seed: 43,
-      },
-      {
-        offset: 19.4,
-        count: 12,
-        fit: "width",
-        target: 7.5,
-        spread: 0.1,
-        turn: "facing",
-        stopClearance: 0.08,
-        sink: 0.05,
-        seed: 37,
-      },
-    ],
-  },
-  skyline: {
-    url: CITY_MODELS.skyline,
-    pick: (scene) => {
-      const root = scene.getObjectByName("GLTF_SceneRootNode");
-      return root ? [...root.children] : [];
-    },
-    rows: [
-      {
-        offset: 28.5,
-        count: 10,
-        fit: "width",
-        target: 8,
-        spread: 0.12,
-        turn: "facing",
-        stopClearance: 0.1,
-        seed: 41,
       },
     ],
   },
@@ -273,13 +188,13 @@ const LAYERS: Record<CityLayer, LayerSpec> = {
     pick: (scene) => [scene],
     rows: [
       {
-        offset: 5.6,
+        offset: 4.8,
         count: 36,
         fit: "height",
         target: 5,
         spread: 0.12,
         turn: "random",
-        stopClearance: 0.05,
+        stopClearance: STOP_CLEAR_ANGLE,
         sink: 0.3,
         keep: (index) => index % 6 === 2,
         seed: 47,
@@ -291,13 +206,13 @@ const LAYERS: Record<CityLayer, LayerSpec> = {
     pick: (scene) => [scene],
     rows: [
       {
-        offset: 5.6,
+        offset: 4.8,
         count: 36,
         fit: "height",
         target: 4.4,
         spread: 0.14,
         turn: "random",
-        stopClearance: 0.05,
+        stopClearance: STOP_CLEAR_ANGLE,
         sink: 0.24,
         keep: (index) => index % 6 === 5,
         seed: 53,
@@ -306,8 +221,38 @@ const LAYERS: Record<CityLayer, LayerSpec> = {
   },
 };
 
+type BuildingSource = {
+  url: string;
+  kind: CityPieceKind;
+  pick: (scene: Object3D) => Object3D[];
+};
+
+const CITY_BUILDING_SOURCES: BuildingSource[] = [
+  {
+    url: CITY_MODELS.building,
+    kind: "house",
+    pick: (scene) => [scene],
+  },
+  {
+    url: CITY_MODELS.skyline,
+    kind: "tower",
+    pick: (scene) => {
+      const root = scene.getObjectByName("GLTF_SceneRootNode");
+      return root ? [...root.children] : [];
+    },
+  },
+];
+
 const UP = new Vector3(0, 1, 0);
+const WHITE = new Color(1, 1, 1);
 const ROAD_LIFT = 0.02;
+const CITY_FRONT_OFFSET = 6.1;
+const BUILDING_SINK = 0.3;
+const ROW_ADVANCE = 4.5;
+const STOP_ZONE_DEPTH = 13;
+const MAX_CITY_LATITUDE = 1.46;
+const MAX_BUILDING_HEIGHT = 38;
+const TURN = Math.PI * 2;
 
 function seeded(seed: number) {
   let value = seed >>> 0;
@@ -375,6 +320,7 @@ function sceneryMaterial(source: Material, cache: Map<Material, Material>) {
 
 function makePiece(
   id: string,
+  kind: CityPieceKind,
   source: Object3D,
   scene: Object3D,
   materials: Map<Material, Material>,
@@ -434,7 +380,12 @@ function makePiece(
     part.geometry.computeBoundingSphere();
   }
 
-  return { id, parts, size, front } satisfies CityPiece;
+  return { id, kind, parts, size, front } satisfies CityPiece;
+}
+
+function cleanName(name: string | undefined, fallback: string) {
+  const cleaned = (name ?? "").replace(/[^a-zA-Z0-9_-]/g, "-");
+  return cleaned || fallback;
 }
 
 const pieceCache = new Map<CityLayer, Promise<CityPiece[]>>();
@@ -444,15 +395,36 @@ export function loadCityLayer(layer: CityLayer): Promise<CityPiece[]> {
   if (cached) return cached;
 
   const run = (async () => {
+    const pieces: CityPiece[] = [];
+
+    if (layer === "city") {
+      for (const source of CITY_BUILDING_SOURCES) {
+        await ensureWorldModel(source.url);
+        const scene = getModelScene(source.url);
+        if (!scene) continue;
+
+        for (const [index, node] of source.pick(scene).entries()) {
+          const id = `${source.kind}-${cleanName(node.name, `piece-${index}`)}`;
+          const piece = makePiece(
+            id,
+            source.kind,
+            node,
+            scene,
+            tweakedMaterials,
+          );
+          if (piece) pieces.push(piece);
+        }
+      }
+      return pieces;
+    }
+
     const spec = LAYERS[layer];
     await ensureWorldModel(spec.url);
     const scene = getModelScene(spec.url);
-    if (!scene) return [];
+    if (!scene) return pieces;
 
-    const picked = spec.pick(scene);
-    const pieces: CityPiece[] = [];
-    for (const [index, node] of picked.entries()) {
-      const piece = makePiece(`${layer}-${index}`, node, scene, tweakedMaterials);
+    for (const [index, node] of spec.pick(scene).entries()) {
+      const piece = makePiece(`${layer}-${index}`, "house", node, scene, tweakedMaterials);
       if (piece) pieces.push(piece);
     }
     return pieces;
@@ -478,37 +450,405 @@ function surfaceQuaternion(angle: number, latitude: number) {
   );
 }
 
-function nearStop(angle: number, side: 1 | -1, clearance: number) {
-  return ROAD_STOPS.some(
-    (stop) =>
-      stop.side === side &&
-      Math.abs(wrapAngle(angle - stop.angle)) <= clearance,
+function facingYaw(piece: CityPiece, side: 1 | -1) {
+  return side * (Math.PI / 2) - piece.front;
+}
+
+/** Footprint after turning the piece's widest facade toward the road. */
+function facingFootprint(piece: CityPiece, side: 1 | -1) {
+  const yaw = facingYaw(piece, side);
+  const cos = Math.abs(Math.cos(yaw));
+  const sin = Math.abs(Math.sin(yaw));
+  return {
+    width: piece.size.x * sin + piece.size.z * cos,
+    depth: piece.size.x * cos + piece.size.z * sin,
+  };
+}
+
+type BuildingFit = {
+  pieceIndex: number;
+  piece: CityPiece;
+  scale: number;
+  width: number;
+  depth: number;
+};
+
+function buildingHeight(piece: CityPiece, random: () => number) {
+  if (piece.kind === "house") return 6.4 + random() * 3;
+  if (/flatiron/i.test(piece.id)) return 8 + random() * 2.6;
+  if (/^tower-b[1-6]/i.test(piece.id)) return 10.5 + random() * 5.5;
+  if (/^tower-g[1-6]/i.test(piece.id)) return 15 + random() * 8;
+  return 20 + random() * 11;
+}
+
+function fitBuilding(
+  pieceIndex: number,
+  piece: CityPiece,
+  side: 1 | -1,
+  random: () => number,
+): BuildingFit {
+  const footprint = facingFootprint(piece, side);
+  const height = buildingHeight(piece, random);
+  let scale = height / Math.max(piece.size.y, 0.001);
+  const minWidth = piece.kind === "house" ? 4.4 : 3.4;
+  const maxWidth = piece.kind === "house" ? 8.2 : 8.6;
+
+  if (footprint.width * scale < minWidth) {
+    scale = Math.min(
+      minWidth / Math.max(footprint.width, 0.001),
+      MAX_BUILDING_HEIGHT / Math.max(piece.size.y, 0.001),
+    );
+  }
+  if (footprint.width * scale > maxWidth) {
+    scale = maxWidth / Math.max(footprint.width, 0.001);
+  }
+
+  return {
+    pieceIndex,
+    piece,
+    scale,
+    width: footprint.width * scale,
+    depth: footprint.depth * scale,
+  };
+}
+
+function fittedMetrics(
+  fit: BuildingFit,
+  side: 1 | -1,
+  factor: number,
+  frontOffset: number,
+) {
+  const width = fit.width * factor;
+  const depth = fit.depth * factor;
+  const centerOffset = frontOffset + depth / 2;
+  const latitude = ROAD_LATITUDE - (side * centerOffset) / GLOBE_RADIUS;
+  return {
+    width,
+    depth,
+    latitude,
+    step:
+      width /
+      Math.max(GLOBE_RADIUS * Math.cos(latitude), 0.001),
+  };
+}
+
+function buildingTint() {
+  return new Color().setHSL(
+    Math.random(),
+    0.08 + Math.random() * 0.22,
+    0.8 + Math.random() * 0.18,
   );
 }
 
+function modTurn(angle: number) {
+  return ((angle % TURN) + TURN) % TURN;
+}
+
+function stopFreeIntervals(side: 1 | -1) {
+  const blocked: [number, number][] = [];
+
+  for (const stop of ROAD_STOPS) {
+    if (stop.side !== side) continue;
+    const center = modTurn(stop.angle);
+    const start = center - STOP_CLEAR_ANGLE;
+    const end = center + STOP_CLEAR_ANGLE;
+
+    if (start < 0) {
+      blocked.push([0, end]);
+      blocked.push([start + TURN, TURN]);
+    } else if (end > TURN) {
+      blocked.push([start, TURN]);
+      blocked.push([0, end - TURN]);
+    } else {
+      blocked.push([start, end]);
+    }
+  }
+
+  blocked.sort((a, b) => a[0] - b[0]);
+  const merged: [number, number][] = [];
+  for (const interval of blocked) {
+    const last = merged[merged.length - 1];
+    if (last && interval[0] <= last[1]) {
+      last[1] = Math.max(last[1], interval[1]);
+    } else {
+      merged.push([...interval] as [number, number]);
+    }
+  }
+
+  const allowed: [number, number][] = [];
+  let cursor = 0;
+  for (const [start, end] of merged) {
+    if (start > cursor + 1e-6) allowed.push([cursor, start]);
+    cursor = Math.max(cursor, end);
+  }
+  if (cursor < TURN - 1e-6) allowed.push([cursor, TURN]);
+
+  return allowed;
+}
+
+function makeDeck(count: number) {
+  return Array.from({ length: count }, (_, index) => index);
+}
+
+function shuffle<T>(list: T[]) {
+  for (let index = list.length - 1; index > 0; index -= 1) {
+    const swap = Math.floor(Math.random() * (index + 1));
+    [list[index], list[swap]] = [list[swap], list[index]];
+  }
+}
+
+function takeFromDeck(deck: number[], count: number) {
+  if (deck.length === 0) {
+    deck.push(...makeDeck(count));
+    shuffle(deck);
+  }
+  return deck.pop() as number;
+}
+
+function takeAvoiding(
+  deck: number[],
+  count: number,
+  banned: Set<number> | number | null,
+) {
+  if (count <= 0) return null;
+
+  for (let attempt = 0; attempt < count * 3; attempt += 1) {
+    const index = takeFromDeck(deck, count);
+    const blocked =
+      typeof banned === "number"
+        ? index === banned
+        : banned !== null && banned.has(index);
+    if (!blocked) return index;
+  }
+  return null;
+}
+
+type CityInstance = {
+  matrix: Matrix4;
+  tint: Color | undefined;
+};
+
+type CityIntervalArgs = {
+  side: 1 | -1;
+  frontOffset: number;
+  start: number;
+  end: number;
+  pieces: CityPiece[];
+  deck: number[];
+  instancesByPiece: Map<number, CityInstance[]>;
+  previousPiece: number | null;
+  wrapFirstPiece: number | null;
+};
+
+type CityIntervalResult = {
+  firstPiece: number | null;
+  lastPiece: number | null;
+};
+
+function addCityInterval({
+  side,
+  frontOffset,
+  start,
+  end,
+  pieces,
+  deck,
+  instancesByPiece,
+  previousPiece,
+  wrapFirstPiece,
+}: CityIntervalArgs): CityIntervalResult {
+  const span = end - start;
+  if (span <= 0) return { firstPiece: null, lastPiece: null };
+
+  const fullRing = Math.abs(span - TURN) < 1e-4;
+  const items: BuildingFit[] = [];
+  let total = 0;
+  let guard = 0;
+  let previous = previousPiece;
+  let first: number | null = null;
+
+  while (total < span && guard < 500) {
+    guard += 1;
+    const pieceIndex = takeAvoiding(deck, pieces.length, previous);
+    if (pieceIndex === null) break;
+    const piece = pieces[pieceIndex];
+    if (!piece) continue;
+    const fit = fitBuilding(pieceIndex, piece, side, Math.random);
+    items.push(fit);
+    if (first === null) first = pieceIndex;
+    previous = pieceIndex;
+    total += fittedMetrics(fit, side, 1, frontOffset).step;
+  }
+  if (items.length === 0) return { firstPiece: null, lastPiece: null };
+
+  const wrapTarget = wrapFirstPiece ?? (fullRing ? first : null);
+  if (
+    wrapTarget !== null &&
+    items.length > 1 &&
+    items[items.length - 1].pieceIndex === wrapTarget
+  ) {
+    const banned = new Set<number>([wrapTarget]);
+    const beforeLast = items[items.length - 2]?.pieceIndex;
+    if (beforeLast !== undefined) banned.add(beforeLast);
+    const replacement = takeAvoiding(deck, pieces.length, banned);
+    if (replacement !== null) {
+      items[items.length - 1] = fitBuilding(
+        replacement,
+        pieces[replacement],
+        side,
+        Math.random,
+      );
+    }
+  }
+
+  // A hair of overlap hides seams between differently sized blocks.
+  const targetSpan = span * 1.001;
+  let factor = 1;
+  for (let iteration = 0; iteration < 6; iteration += 1) {
+    let sum = 0;
+    for (const item of items) {
+      sum += fittedMetrics(item, side, factor, frontOffset).step;
+    }
+    if (sum <= 0) break;
+    factor *= targetSpan / sum;
+  }
+
+  let cursor = start;
+  for (const item of items) {
+    const metrics = fittedMetrics(item, side, factor, frontOffset);
+    const angle = cursor + metrics.step / 2;
+    cursor += metrics.step;
+    const scale = item.scale * factor;
+    const { up } = surfaceBasis(angle, metrics.latitude);
+    const position = new Vector3(
+      ...surfacePoint(angle, metrics.latitude),
+    ).addScaledVector(
+      new Vector3(...up),
+      ROAD_LIFT - BUILDING_SINK,
+    );
+    const quaternion = surfaceQuaternion(angle, metrics.latitude).multiply(
+      new Quaternion().setFromAxisAngle(UP, facingYaw(item.piece, side)),
+    );
+    const matrix = new Matrix4().compose(
+      position,
+      quaternion,
+      new Vector3(scale, scale, scale),
+    );
+
+    const list = instancesByPiece.get(item.pieceIndex) ?? [];
+    list.push({ matrix, tint: buildingTint() });
+    instancesByPiece.set(item.pieceIndex, list);
+  }
+
+  return {
+    firstPiece: items[0]?.pieceIndex ?? null,
+    lastPiece: items[items.length - 1]?.pieceIndex ?? null,
+  };
+}
+
+function instantiate(
+  layer: CityLayer,
+  pieces: CityPiece[],
+  instancesByPiece: Map<number, CityInstance[]>,
+  created: InstancedMesh[],
+) {
+  for (const [pieceIndex, instances] of instancesByPiece) {
+    if (instances.length === 0) continue;
+    const piece = pieces[pieceIndex];
+    if (!piece) continue;
+    const tinted = instances.some((instance) => instance.tint !== undefined);
+
+    for (const part of piece.parts) {
+      const mesh = new InstancedMesh(
+        part.geometry,
+        part.material,
+        instances.length,
+      );
+      instances.forEach((instance, index) => {
+        mesh.setMatrixAt(index, instance.matrix);
+        if (tinted) mesh.setColorAt(index, instance.tint ?? WHITE);
+      });
+      mesh.instanceMatrix.needsUpdate = true;
+      if (tinted && mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+      mesh.frustumCulled = false;
+      mesh.name = `${piece.id}-${layer}`;
+      created.push(mesh);
+    }
+  }
+}
+
+function buildCityStreet(pieces: CityPiece[], created: InstancedMesh[]) {
+  const instancesByPiece = new Map<number, CityInstance[]>();
+
+  for (const side of [1, -1] as const) {
+    const deck = makeDeck(pieces.length);
+    shuffle(deck);
+    const maxOffset =
+      side === 1
+        ? (ROAD_LATITUDE + MAX_CITY_LATITUDE) * GLOBE_RADIUS
+        : (MAX_CITY_LATITUDE - ROAD_LATITUDE) * GLOBE_RADIUS;
+
+    for (
+      let frontOffset = CITY_FRONT_OFFSET;
+      frontOffset + 2.6 <= maxOffset;
+      frontOffset += ROW_ADVANCE
+    ) {
+      const phase = Math.random() * TURN;
+      const intervals: [number, number][] =
+        frontOffset < STOP_ZONE_DEPTH
+          ? stopFreeIntervals(side)
+          : [[phase, phase + TURN]];
+
+      let previousPiece: number | null = null;
+      let seamFirst: number | null = null;
+
+      for (const [start, end] of intervals) {
+        const wrapsToSeam =
+          seamFirst !== null &&
+          end >= TURN - 1e-6 &&
+          end - start < TURN - 1e-3;
+        const result = addCityInterval({
+          side,
+          frontOffset,
+          start,
+          end,
+          pieces,
+          deck,
+          instancesByPiece,
+          previousPiece,
+          wrapFirstPiece: wrapsToSeam ? seamFirst : null,
+        });
+        if (result.firstPiece !== null && seamFirst === null && start <= 1e-6) {
+          seamFirst = result.firstPiece;
+        }
+        previousPiece = result.lastPiece;
+      }
+    }
+  }
+
+  instantiate("city", pieces, instancesByPiece, created);
+}
+
 /**
- * Lays every piece on the road's fixed slots. Slots never move and each row
- * owns its own radius, so props cannot overlap; buildings keep a square
- * quarter turn and face the road.
+ * Lays every tree piece on the road's fixed slots. Slots never move and each
+ * row owns its own radius, so trees cannot overlap a stop or each other.
  */
 function buildRow(
-  layer: CityLayer,
+  layer: TreeLayer,
   pieces: CityPiece[],
   row: RowSpec,
   created: InstancedMesh[],
 ) {
   const random = seeded(row.seed);
-  const matricesByPiece = new Map<number, Matrix4[]>();
+  const instancesByPiece = new Map<number, CityInstance[]>();
 
   for (const side of [1, -1] as const) {
     for (let index = 0; index < row.count; index += 1) {
       if (row.keep && !row.keep(index)) continue;
 
       const angle =
-        CAMERA_START_ANGLE + ((index + 0.5 + random() * 0.5) / row.count) * Math.PI * 2;
-      if (nearStop(angle, side, row.stopClearance)) continue;
+        CAMERA_START_ANGLE + ((index + 0.5 + random() * 0.5) / row.count) * TURN;
+      if (isNearStopZone(angle, side, row.stopClearance)) continue;
 
-      // The far skyline has one landmark per slot, so every building appears.
       const pieceIndex =
         (index + (side === 1 ? 0 : row.count)) % pieces.length;
       const piece = pieces[pieceIndex];
@@ -523,11 +863,9 @@ function buildRow(
       );
 
       const quaternion = surfaceQuaternion(angle, latitude);
-      // Local +X points left, +Z along the road. Turn the widest facade to the
-      // road so every building faces it, never its back.
       const yaw =
         row.turn === "facing"
-          ? side * (Math.PI / 2) - piece.front
+          ? facingYaw(piece, side)
           : random() * Math.PI * 2;
       quaternion.multiply(new Quaternion().setFromAxisAngle(UP, yaw));
 
@@ -544,35 +882,24 @@ function buildRow(
         new Vector3(scale, scale, scale),
       );
 
-      const list = matricesByPiece.get(pieceIndex) ?? [];
-      list.push(matrix);
-      matricesByPiece.set(pieceIndex, list);
+      const list = instancesByPiece.get(pieceIndex) ?? [];
+      list.push({ matrix, tint: undefined });
+      instancesByPiece.set(pieceIndex, list);
     }
   }
 
-  for (const [pieceIndex, matrices] of matricesByPiece) {
-    if (matrices.length === 0) continue;
-    const piece = pieces[pieceIndex];
-
-    for (const part of piece.parts) {
-      const mesh = new InstancedMesh(
-        part.geometry,
-        part.material,
-        matrices.length,
-      );
-      matrices.forEach((matrix, index) => mesh.setMatrixAt(index, matrix));
-      mesh.instanceMatrix.needsUpdate = true;
-      mesh.frustumCulled = false;
-      mesh.name = `${piece.id}-${layer}`;
-      created.push(mesh);
-    }
-  }
+  instantiate(layer, pieces, instancesByPiece, created);
 }
 
 /** Ready-to-render instanced props for one loaded scenery layer. */
 export function buildCityLayer(layer: CityLayer, pieces: CityPiece[]) {
   const created: InstancedMesh[] = [];
   if (pieces.length === 0) return created;
+
+  if (layer === "city") {
+    buildCityStreet(pieces, created);
+    return created;
+  }
 
   for (const row of LAYERS[layer].rows) {
     buildRow(layer, pieces, row, created);
@@ -588,6 +915,3 @@ export function disposeCityLayer(meshes: InstancedMesh[]) {
     // Geometry and material belong to the cached piece, so they stay shared.
   }
 }
-
-/** Kept for the map/tests: the farthest skyline row's distance from the road. */
-export const CITY_SKYLINE_OFFSET = LAYERS.skyline.rows[0].offset;

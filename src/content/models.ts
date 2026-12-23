@@ -35,7 +35,6 @@ export type ModelKey = keyof typeof MODELS;
 export const CITY_MODELS = {
   trees: "/models/tree_low_poly_lowpoly.glb",
   building: "/models/low_poly_building.glb",
-  street: "/models/lowpoly_city_street_pack_buildings_stylized.glb",
   skyline: "/models/new_york_buildings.glb",
   oldTree: "/models/low_poly_big_old_tree_3d_model_free.glb",
   maple: "/models/maple_tree.glb",

@@ -52,6 +52,24 @@ export const ROAD_STOPS: readonly RoadStop[] = ROOM_ORDER.map((id, index) => {
   };
 });
 
+/** Angular half-width of an empty diorama zone, sized for the narrower ring on the north side. */
+export const STOP_CLEAR_ANGLE =
+  (3.55 + 0.5) /
+  (GLOBE_RADIUS *
+    Math.cos(ROAD_LATITUDE + STOP_SIDE_OFFSET / GLOBE_RADIUS));
+
+export function isNearStopZone(
+  angle: number,
+  side: 1 | -1,
+  clearance = STOP_CLEAR_ANGLE,
+) {
+  return ROAD_STOPS.some(
+    (stop) =>
+      stop.side === side &&
+      Math.abs(wrapAngle(angle - stop.angle)) <= clearance,
+  );
+}
+
 export function getStop(id: RoomId): RoadStop {
   return ROAD_STOPS.find((stop) => stop.id === id) ?? ROAD_STOPS[0];
 }

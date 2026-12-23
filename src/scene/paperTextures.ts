@@ -391,3 +391,50 @@ export function introTexture(text: string) {
   cache.set(key, texture);
   return texture;
 }
+
+/** Soft billboard cloud, built from overlapping radial puffs. */
+export function cloudTexture(variant: number) {
+  const key = `cloud:${variant}`;
+  const cached = cache.get(key);
+  if (cached) return cached;
+
+  const width = 512;
+  const height = 256;
+  const { canvas, context } = createCanvas(width, height);
+  const random = seeded(9001 + variant * 97);
+
+  for (let index = 0; index < 22; index += 1) {
+    const x = width * (0.5 + (random() - 0.5) * 0.66);
+    const y = height * (0.58 + (random() - 0.5) * 0.34);
+    const radius = 28 + random() * 72;
+    const shade = 232 + Math.round(random() * 20);
+    const gradient = context.createRadialGradient(
+      x,
+      y - radius * 0.18,
+      radius * 0.04,
+      x,
+      y,
+      radius,
+    );
+    gradient.addColorStop(0, `rgba(${shade + 10}, ${shade + 10}, ${shade + 8}, 0.9)`);
+    gradient.addColorStop(0.42, `rgba(${shade}, ${shade}, ${shade - 2}, 0.72)`);
+    gradient.addColorStop(0.76, `rgba(${shade - 12}, ${shade - 10}, ${shade - 8}, 0.3)`);
+    gradient.addColorStop(1, "rgba(225, 228, 232, 0)");
+    context.fillStyle = gradient;
+    context.beginPath();
+    context.arc(x, y, radius, 0, Math.PI * 2);
+    context.fill();
+  }
+
+  context.globalCompositeOperation = "source-atop";
+  const underside = context.createLinearGradient(0, height * 0.45, 0, height);
+  underside.addColorStop(0, "rgba(160, 173, 190, 0)");
+  underside.addColorStop(1, "rgba(146, 160, 178, 0.22)");
+  context.fillStyle = underside;
+  context.fillRect(0, 0, width, height);
+  context.globalCompositeOperation = "source-over";
+
+  const texture = finish(canvas);
+  cache.set(key, texture);
+  return texture;
+}
