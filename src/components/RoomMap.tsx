@@ -53,7 +53,9 @@ export function RoomMap({
             </h2>
             <p className="mt-1 text-xs text-white/80">{strings.hint}</p>
             <p className="mt-2 text-[0.65rem] uppercase tracking-[0.2em] text-white/60">
-              {strings.collected(stamps.length, ROOM_ORDER.length)}
+              {stamps.length >= ROOM_ORDER.length
+                ? strings.complete
+                : strings.collected(stamps.length, ROOM_ORDER.length)}
             </p>
           </div>
           <button

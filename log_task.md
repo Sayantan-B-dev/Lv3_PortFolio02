@@ -25,6 +25,14 @@ Black-and-white hand-cut paper-art portfolio: endless looping road around a glob
 - [*] `src/scene/SceneRoot.tsx`: rewritten for road flow (world assets, road controls, stop panel, map travel, HUD).
 - [*] `AGENTS.md`: added rule to read/update `log_task.md`.
 
+## Game feel pass (latest)
+- [*] `RoadControls`: walk bob and sway from real distance walked, landing dip on jump, all off under `prefers-reduced-motion`.
+- [*] `useStamps`: each opened stop gets a stamp, saved in `localStorage`; HUD squares light per stamp, route map marks stamped stops, stop panel shows an ink seal, map reports the road complete at 7/7.
+- [*] HUD wayfinding: next stop, distance in 5 m steps and lap, fed by `onRouteChange`.
+- [*] Travel now flashes a paper wipe and names the arriving stop.
+- [*] Intro shows name, kicker and controls instead of a generic wait line.
+- Note: `npm run test` still fails on the old `fetch_file_index.json` checks; the app no longer reads that index and `scripts/build-file-index.mjs` lists removed models. Not touched yet.
+
 ## In Progress / Next
 - [*] UI monochrome pass: `globals.css`, `page.tsx`, `layout.tsx`, `IntroOverlay`, `PauseOverlay`, `ClickHint`, `OptionsDialog`, `RoomMap`, `ProfileCard`, `StatsMonitor`, `MusicControls`, `InstallApp`, `OrientationGate`, `TouchJoystick`, `NoteCard` (legacy).
 - [*] Branding: `SITE.name = "Sayantan Bharati Portfolio"`, `shortName = "SBP"`, manifest categories, offline title; removed all `<kbd>` elements and old birthday-era copy.

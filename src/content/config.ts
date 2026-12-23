@@ -194,6 +194,7 @@ const UI = {
     unvisited: "Not opened yet",
     collected: (collected: number, total: number) =>
       `${collected} of ${total} stops stamped`,
+    complete: "Every stop stamped — the whole road is yours",
     open: "Map",
     openAria: "Open the route map",
     close: "Close the route map",
