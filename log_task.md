@@ -120,10 +120,10 @@ Black-and-white hand-cut paper-art portfolio: endless looping road around a glob
 
 ## 2026-12-28 | Production portrait and planted roadside bushes
 
-- [*] Switched the profile portrait to a statically imported asset so production builds emit and resolve its hashed URL.
+- [*] Profile portrait is eagerly loaded from the public asset URL; a static import was later reverted because Vercel Turbopack rejects this valid WebP during decoding.
 - [*] Added the three user-provided bush models in consecutive thirds of the loop, behind the trees near building fronts; all three are in the initial scene preload on every quality tier.
 - [*] Increased building sink into the globe and placed bushes at a 0.65 m ground sink.
-- [*] All 35 project tests and `npx.cmd tsc --noEmit` passed; `npm.cmd run build` completed with a static prerender. The portrait was emitted as `.next/static/media/me.09avaf3h15d4s.webp`.
+- [*] All 35 project tests and `npx.cmd tsc --noEmit` passed; production build completed with a static prerender.
 - [*] Rechecked tests, typecheck and `git diff --check` after the final placement adjustment.
 - [*] Committed as `18db845`; the third bush asset is removed in the hedge update below.
 
@@ -132,4 +132,10 @@ Black-and-white hand-cut paper-art portfolio: endless looping road around a glob
 - [*] Replaced the three-model thirds with a dense hedge: `bush.glb` and `stylized_bush.glb` each cover half the loop on both road sides.
 - [*] Removed `stylized_bush_v1.glb` from disk and the model list. Station-side hedge paths bend around the back of each circular base, keeping the front open; the opposite side stays continuous.
 - [*] All 35 tests, TypeScript and `git diff --check` passed. A live visual check was blocked because the browser host is unavailable.
-- [ ] Commit hedge spacing, station bends, removed model and reference image together.
+- [*] Committed as `575de40` with a header-only message.
+
+## 2026-12-28 | Vercel portrait build fix
+
+- [*] Kept the portrait on its eager `/profile/me.webp` URL so Turbopack serves it from `public/` without decoding it during bundling.
+- [*] `npm.cmd run build` passed; all 35 project tests and `git diff --check` passed.
+- [ ] Commit the Vercel build fix.
