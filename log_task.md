@@ -85,21 +85,27 @@ Black-and-white hand-cut paper-art portfolio: endless looping road around a glob
 - [*] Soft drifting sprite clouds in `PaperWorld.tsx` using procedural `cloudTexture` in `paperTextures.ts`; city life pauses with the scene and respects reduced motion.
 - [*] Verified with `npx tsc --noEmit` and a headful Chrome orbit smoke test (no runtime errors). Stats at 1280x800 dev: about 151 draws, 685k triangles, 49 FPS. Lint/build not run per project rule.
 
-## 2026-12-28 Atmosphere
-- Added haze, sun glow, instanced contact shadows and lane-based wheel rotation. Low quality skips dust and asphalt detail.
-- TypeScript and preview HTTP 200 passed. 32 tests passed, three legacy room asset tests failed on missing models. Browser unavailable for visual and FPS checks.
+## 2026-12-28 | Road, checkpoints and cat interactions
 
-## 2026-12-28 Road and checkpoints
-- Replaced traffic and generic boards with planted verges, seven sculptures, compact labels and forward chevrons. Sprint blur skips Low and reduced motion.
-- TypeScript and HTTP 200 passed. 32 tests passed, three legacy model checks failed. Browser preview unavailable.
+### What changed
 
-## Wind and reflective stops
-- Added counterflow dust, wind lines, shader tree sway and animated metallic sculptures. TypeScript and HTTP 200 passed. Same three legacy asset failures. Browser unavailable.
-- Uncommitted per request. Ambient motion continues without pointer lock. Increased sway, wind and cloud speed. Maple cutout masks 52,585 pale pixels. TypeScript, diff check and HTTP 200 passed. Browser unavailable.
-- Uncommitted. Shared globe shade texture for static scenery, instanced cat/player contact shadows, varied drifting dust, layered noise clouds and sun halo. TypeScript, diff and HTTP 200 passed. 32/35 tests passed with same asset failures. Visual/FPS checks unavailable.
-- Restored mixed cat models with paw-height sampling, visible spawn pair, block hands, pet and toss. Added randomized pebbles, stronger tree shadows, animated stops, C guide, M menu, R map, Ctrl crouch and Y procedural night. Removed six sky models. No commit requested.
-- Simulated both cat pickups, squish and 6.7 m landings using local GLBs. TypeScript and HTTP 200 passed. Same three missing legacy asset failures. No browser visual check.
-- Uncommitted. Four tapered neon arcs rise only with close aim. Shared focus gate for clicks, taps and E. Reduced dust and pebbles, faded threads, brick tree borders, longer arms and 2.4 s petting.
-- 35 focus simulations and both cat interactions passed. TypeScript, diff and HTTP 200 passed. Same three legacy asset failures. Browser visuals unverified.
-- Fixed ring uniforms on the live shader material, sped up ambient motion, reduced crosshair to 2px and added rounded textured bricks and noisy stones. Fiber applyProps simulation plus 35 focus checks, types, diff and HTTP 200 passed. Three legacy asset tests still fail. No commit.
-- Restored 13 referenced room assets in e822760 and indexed the current player for both tiers. Regenerated 37 entries. All 35 tests, TypeScript, HTTP 200 and diff checks passed. Browser host unavailable for visual and FPS checks.
+- Replaced cars, pedestrians and flat checkpoint boards with planted verges, forward chevrons and seven metallic sculptures. Each stop has its own animation and a compact label.
+- Four tapered neon arcs spin at each base. They rise smoothly when the visitor is within 4.5 m along the route, within 8.6 m of the focus point and aiming at the stop. The same checks govern opening by click, tap or E. The animation now updates the mounted shader material.
+- Added warmer daylight, haze, a sun halo, layered moving clouds, wind streaks and fine dust blowing against the route. Trees sway, maple leaves use a white-background cutout, and ambient motion continues when the mouse is unlocked.
+- Added procedural road detail, textured pebbles, rounded brick borders around thin trees, baked building and tree shadows, and moving contact shadows for cats and the player. Low quality reduces particles, clouds and cats and skips sprint blur and fine asphalt maps.
+- Replaced six space backdrops with daylight and a cloudless night sky featuring stars, constellation lines and a glowing crescent. Daylight is the default.
+- Restored both orange and boxed cats. Ground placement uses sampled animation poses. Two cats start ahead of the visitor. Block hands support pickup, a 2.4-second petting animation and a forward toss with a feet-first landing.
+- Restored 13 missing room models from Git history. Both quality tiers use the current player model. Regenerated the 37-entry preload index.
+
+### Controls
+
+- WASD or arrows move, Shift runs, Space jumps and left Ctrl crouches. Click the scene to capture the mouse. The aiming dot is 2 px wide.
+- Aim nearby and press E to pick up a cat or open a checkpoint. Left-click pets a held cat or opens a focused checkpoint. Right-click tosses a held cat.
+- C toggles the controls guide, M opens or closes the menu, R toggles the route map and Y switches day and night. Esc closes a panel or releases the mouse.
+- Touch uses the movement and look sticks, nearby cat buttons and checkpoint taps. Night mode is available in the menu.
+
+### Verification and history
+
+- All 35 project tests, TypeScript and Git whitespace checks passed. The local preview returned HTTP 200.
+- Local simulations covered 35 checkpoint focus cases, mounted shader values and pickup, petting and landing for both cat models. Browser visuals and integrated-GPU performance remain unverified because the browser host was unavailable.
+- Commits in order were `f55fa9d` (atmosphere), `7463a8f` (road and sculptures), `27e0182` (wind and reflections), `e822760` (room assets) and `af91147` (interactions and day/night scene).
