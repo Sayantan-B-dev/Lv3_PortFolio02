@@ -1,5 +1,7 @@
 import {
   CanvasTexture,
+  DataTexture,
+  LinearMipmapLinearFilter,
   EquirectangularReflectionMapping,
   LinearFilter,
   RepeatWrapping,
@@ -299,6 +301,48 @@ export function softDisc() {
   return texture;
 }
 
+export function mineralSurface(kind: "stone" | "brick") {
+  const size = 128;
+  const random = seeded(kind === "stone" ? 998 : 231);
+  const noise = new Float32Array(size * size);
+  // Periodic value noise gives broad mineral patches and fine grit without tile seams.
+  for (const cells of [4, 8, 16, 32, 64]) {
+    const grid = Float32Array.from({ length: cells * cells }, random);
+    const at = (x: number, y: number) => grid[(y % cells) * cells + x % cells];
+    for (let y = 0; y < size; y++) {
+      const v = y * cells / size;
+      const row = Math.floor(v);
+      for (let x = 0; x < size; x++) {
+        const u = x * cells / size;
+        const col = Math.floor(u);
+        const tx = u - col;
+        const ty = v - row;
+        const top = at(col, row) * (1 - tx) + at(col + 1, row) * tx;
+        const bottom = at(col, row + 1) * (1 - tx) + at(col + 1, row + 1) * tx;
+        noise[y * size + x] += (top * (1 - ty) + bottom * ty - 0.5) / Math.sqrt(cells);
+      }
+    }
+  }
+
+  const pixels = new Uint8ClampedArray(size * size * 4);
+  for (let i = 0; i < noise.length; i++) {
+    const grain = (random() - 0.5) * (kind === "brick" ? 66 : 36);
+    const pit = random() < 0.035 ? 95 : 0;
+    const tone = 193 + noise[i] * 165 + grain - pit;
+    pixels[i * 4] = tone;
+    pixels[i * 4 + 1] = tone - (kind === "brick" ? 10 : 2);
+    pixels[i * 4 + 2] = tone - (kind === "brick" ? 22 : 4);
+    pixels[i * 4 + 3] = 255;
+  }
+  const map = new DataTexture(new Uint8Array(pixels.buffer), size, size);
+  map.wrapS = map.wrapT = RepeatWrapping;
+  map.generateMipmaps = true;
+  map.minFilter = LinearMipmapLinearFilter;
+  map.magFilter = LinearFilter;
+  map.needsUpdate = true;
+  return map;
+}
+
 export function asphaltDetail() {
   const size = 128;
   const random = seeded(173);
@@ -371,6 +415,33 @@ export function cloudTexture(variant: number) {
   context.fillRect(0, 0, width, height);
   context.globalCompositeOperation = "source-over";
 
+  // Blend several scales of noise into the silhouette and shade the lower cloud.
+  const pixels = context.getImageData(0, 0, width, height);
+  const noise = createCanvas(width, height);
+  for (let scale = 32; scale >= 2; scale /= 2) {
+    const tile = createCanvas(width / scale, height / scale);
+    const samples = tile.context.createImageData(width / scale, height / scale);
+    for (let i = 0; i < samples.data.length; i += 4) {
+      samples.data[i] = random() * 255;
+      samples.data[i + 3] = 255;
+    }
+    tile.context.putImageData(samples, 0, 0);
+    noise.context.globalAlpha = scale === 32 ? 1 : 0.28;
+    noise.context.drawImage(tile.canvas, 0, 0, width, height);
+  }
+  const field = noise.context.getImageData(0, 0, width, height).data;
+  for (let i = 0; i < pixels.data.length; i += 4) {
+    const x = (i / 4) % width;
+    const y = Math.floor(i / 4 / width);
+    const fade = Math.min(1, x / 40, (width - x) / 40, y / 22, (height - y) / 35);
+    const detail = (field[i] - 128) / 128;
+    const shade = y / height * 65 - detail * 42;
+    pixels.data[i] = 272 - shade;
+    pixels.data[i + 1] = 263 - shade * 0.78;
+    pixels.data[i + 2] = 248 - shade * 0.38;
+    pixels.data[i + 3] *= fade * Math.max(0, 0.95 + detail * 1.6);
+  }
+  context.putImageData(pixels, 0, 0);
   const texture = finish(canvas);
   cache.set(key, texture);
   return texture;

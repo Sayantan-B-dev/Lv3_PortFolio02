@@ -4,7 +4,6 @@ import { useEffect, useRef } from "react";
 import { CONTENT } from "@/content/config";
 import { LINKS } from "@/content/portfolio";
 import type { RoomContent } from "@/content/rooms";
-import type { SpaceId } from "@/content/models";
 import type { QualityLevel } from "@/scene/SceneRoot";
 import { MouseIcon } from "./ClickHint";
 import { InstallApp } from "./InstallApp";
@@ -18,7 +17,7 @@ type OptionsDialogProps = {
   moveSpeed: number;
   fov: number;
   quality: QualityLevel;
-  sky: SpaceId;
+  night: boolean;
   coarsePointer: boolean;
   musicTitle: string;
   musicPlaying: boolean;
@@ -36,7 +35,7 @@ type OptionsDialogProps = {
   onMoveSpeedChange: (value: number) => void;
   onFovChange: (value: number) => void;
   onQualityChange: (value: QualityLevel) => void;
-  onSkyChange: (value: SpaceId) => void;
+  onNightChange: (value: boolean) => void;
   onRecentre: () => void;
   onReset: () => void;
   onClose: () => void;
@@ -81,16 +80,18 @@ function SliderRow({
 }
 
 const QUALITY_OPTIONS: QualityLevel[] = ["low", "balanced", "high"];
-const SKY_OPTIONS: SpaceId[] = [
-  "space1",
-  "space2",
-  "space3",
-  "space4",
-  "space5",
-  "space6",
-];
 
 const secondaryButton = "option-button";
+
+export function ControlGuide() {
+  return (
+    <ul className="options-control-list">
+      {CONTENT.ui.menu.controlList.map(([key, action]) => (
+        <li key={action}><span className="option-key">{key}</span>{" "}{action}</li>
+      ))}
+    </ul>
+  );
+}
 
 export function OptionsDialog({
   room,
@@ -99,7 +100,7 @@ export function OptionsDialog({
   moveSpeed,
   fov,
   quality,
-  sky,
+  night,
   coarsePointer,
   musicTitle,
   musicPlaying,
@@ -117,7 +118,7 @@ export function OptionsDialog({
   onMoveSpeedChange,
   onFovChange,
   onQualityChange,
-  onSkyChange,
+  onNightChange,
   onRecentre,
   onReset,
   onClose,
@@ -130,7 +131,6 @@ export function OptionsDialog({
 
   if (!open) return null;
 
-  const controls = CONTENT.ui.menu.controlList;
 
   return (
     <div
@@ -261,17 +261,14 @@ export function OptionsDialog({
                   aria-label={CONTENT.ui.menu.sky}
                   className="options-choice-group"
                 >
-                  {SKY_OPTIONS.map((option, index) => (
-                    <button
-                      key={option}
-                      type="button"
-                      onClick={() => onSkyChange(option)}
-                      aria-pressed={sky === option}
-                      className={`options-choice${sky === option ? " is-active" : ""}`}
-                    >
-                      {CONTENT.ui.menu.skyLevels(index)}
-                    </button>
-                  ))}
+                  <button
+                    type="button"
+                    onClick={() => onNightChange(!night)}
+                    aria-pressed={night}
+                    className={`options-choice${night ? " is-active" : ""}`}
+                  >
+                    Night mode (Y)
+                  </button>
                 </div>
               </div>
             </div>
@@ -309,42 +306,7 @@ export function OptionsDialog({
                 ))}
               </ul>
             ) : (
-              <ul className="options-control-list">
-                <li>
-                  <span className="option-key">{controls.walkKeys}</span>{" "}
-                  {controls.walk} · <span className="option-key">{controls.runKeys}</span>{" "}
-                  {controls.run}
-                </li>
-                <li>
-                  <span className="option-key">{controls.jumpKeys}</span>{" "}
-                  {controls.jump} · <span className="option-key">{controls.crouchKeys}</span>{" "}
-                  {controls.crouch}
-                </li>
-                <li>
-                  <span className="option-key">{controls.lookKeys}</span>{" "}
-                  {controls.look} · {controls.lookFine}
-                </li>
-                <li>
-                  <span className="option-key">{controls.enterKeys}</span>{" "}
-                  {controls.enter}
-                </li>
-                <li>
-                  <span className="option-key">{controls.mapKeys}</span>{" "}
-                  {controls.map}
-                </li>
-                <li>
-                  <span className="option-key">{controls.interactKeys}</span>{" "}
-                  {controls.interact}
-                </li>
-                <li>
-                  <span className="option-key">{controls.noteKeys}</span>{" "}
-                  {controls.note}
-                </li>
-                <li>
-                  <span className="option-key">{controls.menuKeys}</span>{" "}
-                  {controls.menu}
-                </li>
-              </ul>
+              <ControlGuide />
             )}
 
             <p className="options-hint">
@@ -354,7 +316,7 @@ export function OptionsDialog({
                 <>
                   <MouseIcon className="mouse-icon-menu" />
                   {CONTENT.ui.menu.clickOutside} ·{" "}
-                  <span className="option-key">{controls.menuKeys}</span>{" "}
+                  <span className="option-key">Esc</span>{" "}
                   {CONTENT.ui.menu.closeWithEsc}
                 </>
               )}

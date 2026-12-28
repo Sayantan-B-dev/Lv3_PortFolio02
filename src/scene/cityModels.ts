@@ -771,6 +771,11 @@ function instantiate(
       if (tinted && mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
       mesh.frustumCulled = false;
       mesh.name = `${piece.id}-${layer}`;
+      if (part === piece.parts[0]) {
+        mesh.userData.footprint = piece.size;
+        mesh.userData.isTree = layer !== "city";
+        mesh.userData.thinTree = layer === "trees";
+      }
       created.push(mesh);
     }
   }

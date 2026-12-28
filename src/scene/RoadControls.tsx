@@ -26,6 +26,7 @@ import {
   stopSignAnchor,
   type RoadStop,
 } from "@/content/road";
+import type { CatControls } from "./RoadCats";
 import type { RoomId } from "@/content/rooms";
 
 const SPRINT_MULTIPLIER = 1.8;
@@ -37,7 +38,9 @@ const GRAVITY = 18;
 const LOOK_STICK_SPEED = 2.4;
 const MOUSE_SENSITIVITY = 0.0022;
 const PITCH_LIMIT = 1.15;
-const FOCUS_RANGE = 17;
+// The platform centre is 6.8 m off the road. Limit approach along the road too.
+const FOCUS_RANGE = 8.6;
+const APPROACH_RANGE = 4.5;
 const FOCUS_HEIGHT = 3.4;
 const AIM_THRESHOLD = 0.9;
 /** Chrome silently ignores lock requests for ~1s after Esc released the pointer. */
@@ -72,7 +75,6 @@ const MOVE_CODES = new Set([
   "ArrowRight",
   "ShiftLeft",
   "ShiftRight",
-  "KeyC",
   "ControlLeft",
 ]);
 
@@ -81,6 +83,7 @@ function clamp(value: number, min: number, max: number) {
 }
 
 type RoadControlsProps = {
+  catControls: CatControls;
   travelledRef: { current: number };
   sprintBlur: { current: HTMLDivElement | null };
   onEnter: (id: RoomId) => void;
@@ -109,6 +112,7 @@ type RoadControlsProps = {
 export function RoadControls({
   travelledRef,
   sprintBlur,
+  catControls,
   onEnter,
   onFocusChange,
   onStopChange,
@@ -247,14 +251,14 @@ export function RoadControls({
         if (pausedRef.current) return;
         if (
           verticalOffsetRef.current <= 0.001 &&
-          !keysRef.current.KeyC &&
+          !keysRef.current.touchCrouch &&
           !keysRef.current.ControlLeft
         ) {
           verticalVelocityRef.current = JUMP_SPEED;
         }
       },
       crouch: (active: boolean) => {
-        keysRef.current.KeyC = active;
+        keysRef.current.touchCrouch = active;
       },
     };
     return () => {
@@ -291,7 +295,7 @@ export function RoadControls({
         if (
           !event.repeat &&
           verticalOffsetRef.current <= 0.001 &&
-          !keysRef.current.KeyC &&
+          !keysRef.current.touchCrouch &&
           !keysRef.current.ControlLeft
         ) {
           verticalVelocityRef.current = JUMP_SPEED;
@@ -299,6 +303,10 @@ export function RoadControls({
         return;
       }
 
+      if (event.code === "KeyE" && catControls.current?.("pick")) {
+        event.preventDefault();
+        return;
+      }
       if (event.code === "KeyE" && focusedStopRef.current) {
         event.preventDefault();
         tryEnter();
@@ -331,7 +339,7 @@ export function RoadControls({
       window.removeEventListener("keyup", handleKeyUp);
       window.removeEventListener("blur", clearKeys);
     };
-  }, [tryEnter]);
+  }, [tryEnter, catControls]);
 
   // Mouse look runs only while the pointer is locked, so the menu and panels
   // keep a normal cursor.
@@ -369,9 +377,24 @@ export function RoadControls({
       requestLock();
     };
 
+    const handleCatClick = (event: MouseEvent) => {
+      if (pausedRef.current || !document.pointerLockElement) return;
+      if (event.type === "pointerdown" && event.button !== 2) return;
+      if (event.type === "click" && event.button !== 0) return;
+      if (catControls.current?.(event.type === "pointerdown" ? "throw" : "pet")) {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+      }
+    };
+    window.addEventListener("pointerdown", handleCatClick, true);
+    window.addEventListener("click", handleCatClick, true);
     window.addEventListener("click", handleClick);
-    return () => window.removeEventListener("click", handleClick);
-  }, [gl, onEnter, requestLock]);
+    return () => {
+      window.removeEventListener("pointerdown", handleCatClick, true);
+      window.removeEventListener("click", handleCatClick, true);
+      window.removeEventListener("click", handleClick);
+    };
+  }, [catControls, gl, onEnter, requestLock]);
 
   useFrame((_, delta) => {
     const camera = cameraRef.current;
@@ -410,7 +433,7 @@ export function RoadControls({
     const cosYaw = Math.cos(yaw);
     const sinYaw = Math.sin(yaw);
     const crouching =
-      !pausedRef.current && Boolean(keys.KeyC || keys.ControlLeft);
+      !pausedRef.current && Boolean(keys.touchCrouch || keys.ControlLeft);
     const targetEye = crouching ? CROUCH_EYE_HEIGHT : EYE_HEIGHT;
     eyeHeightRef.current = MathUtils.damp(
       eyeHeightRef.current,
@@ -534,21 +557,12 @@ export function RoadControls({
       onStopChange(current.id);
     }
 
-    camera.getWorldDirection(lookDirection);
-
     let focused: RoomId | null = null;
-    let bestDot = AIM_THRESHOLD;
-
-    for (const stop of ROAD_STOPS) {
-      const anchor = stopSignAnchor(stop, FOCUS_HEIGHT);
-      toStop.set(anchor[0], anchor[1], anchor[2]).sub(camera.position);
-      const distance = toStop.length();
-      if (distance >= FOCUS_RANGE) continue;
-
-      const dot = lookDirection.dot(toStop.normalize());
-      if (dot > bestDot) {
-        bestDot = dot;
-        focused = stop.id;
+    if (!pausedRef.current && Math.abs(signedDistanceTo(travelledRef.current, current)) <= APPROACH_RANGE) {
+      camera.getWorldDirection(lookDirection);
+      toStop.set(...stopSignAnchor(current, FOCUS_HEIGHT)).sub(camera.position);
+      if (toStop.lengthSq() <= FOCUS_RANGE ** 2 && lookDirection.dot(toStop.normalize()) > AIM_THRESHOLD) {
+        focused = current.id;
       }
     }
 

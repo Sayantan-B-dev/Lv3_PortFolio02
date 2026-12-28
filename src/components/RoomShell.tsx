@@ -7,16 +7,13 @@ import {
   CircleGeometry,
   Float32BufferAttribute,
   MeshStandardMaterial,
-  Points,
   RepeatWrapping,
-  Vector3,
   type Group,
   type Mesh,
-  type Object3D,
   type Texture,
 } from "three";
-import { getModelScene, getPreparedModel } from "@/scene/assets";
-import { MODELS, type SpaceId } from "@/content/models";
+import { getModelScene } from "@/scene/assets";
+import { MODELS } from "@/content/models";
 import type { RoomPalette } from "@/content/rooms";
 import { Model } from "./Model";
 
@@ -25,11 +22,7 @@ export const ROOM_RADIUS = 6;
 export const ROOM_HEIGHT = 4.5;
 export const ROOM_SPAWN = [0, 1.7, 2.8] as const;
 
-const SPACE_SIZE = 280;
 const STARFIELD_SPIN_SPEED = 0.14;
-const SPACE_CLEAR_RADIUS = ROOM_RADIUS + 2.4;
-const SPACE_CLEAR_BOTTOM = -1.5;
-const SPACE_CLEAR_TOP = ROOM_HEIGHT + 3.5;
 
 /** Deterministic pseudo-random in [0, 1). */
 function hash(value: number) {
@@ -50,97 +43,6 @@ export function clampToFloor(
   return [x * scale, z * scale];
 }
 
-/** Drop the points that would sit inside the island, keeping the rest. */
-function clearPointsInsideRoom(model: Object3D) {
-  model.updateMatrixWorld(true);
-  const world = new Vector3();
-
-  model.traverse((node) => {
-    const points = node as Points;
-    if (!points.isPoints) return;
-
-    const source = points.geometry;
-    const position = source.getAttribute("position");
-    if (!position) return;
-
-    const color = source.getAttribute("color");
-    const positions: number[] = [];
-    const colors: number[] = [];
-
-    for (let index = 0; index < position.count; index += 1) {
-      world
-        .fromBufferAttribute(position, index)
-        .applyMatrix4(points.matrixWorld);
-
-      const inside =
-        world.y > SPACE_CLEAR_BOTTOM &&
-        world.y < SPACE_CLEAR_TOP &&
-        Math.hypot(world.x, world.z) < SPACE_CLEAR_RADIUS;
-      if (inside) continue;
-
-      positions.push(
-        position.getX(index),
-        position.getY(index),
-        position.getZ(index),
-      );
-      if (color) {
-        for (let channel = 0; channel < color.itemSize; channel += 1) {
-          colors.push(color.getComponent(index, channel));
-        }
-      }
-    }
-
-    const geometry = new BufferGeometry();
-    geometry.setAttribute(
-      "position",
-      new Float32BufferAttribute(positions, 3),
-    );
-    if (color) {
-      geometry.setAttribute(
-        "color",
-        new Float32BufferAttribute(colors, color.itemSize),
-      );
-    }
-    geometry.computeBoundingSphere();
-    points.geometry = geometry;
-  });
-}
-
-function Starfield({ space }: { space: SpaceId }) {
-  const groupRef = useRef<Group>(null);
-  const backdrop = useMemo(() => {
-    const model = getPreparedModel(MODELS[space], {
-      size: SPACE_SIZE,
-      fit: "height",
-      shadows: false,
-    });
-
-    if (!model) return null;
-
-    model.position.y -= SPACE_SIZE / 2;
-    clearPointsInsideRoom(model);
-    return model;
-  }, [space]);
-
-  useFrame((_, delta) => {
-    const group = groupRef.current;
-    if (!group) return;
-    group.rotation.y += Math.min(delta, 0.05) * STARFIELD_SPIN_SPEED;
-  });
-
-  if (!backdrop) return null;
-
-  return (
-    <group ref={groupRef}>
-      <primitive object={backdrop} dispose={null} />
-    </group>
-  );
-}
-
-/**
- * Home has no authored skybox, so it gets a cheap generated starfield that is
- * there from the first frame instead of waiting on another room's asset.
- */
 function ProceduralStars() {
   const groupRef = useRef<Group>(null);
 
@@ -318,11 +220,10 @@ function TiledFloor({ fallback }: { fallback: string }) {
 
 type RoomShellProps = {
   palette: RoomPalette;
-  space: SpaceId | null;
   children: ReactNode;
 };
 
-export function RoomShell({ palette, space, children }: RoomShellProps) {
+export function RoomShell({ palette, children }: RoomShellProps) {
   const rimMaterial = useMemo(
     () =>
       new MeshStandardMaterial({
@@ -339,7 +240,7 @@ export function RoomShell({ palette, space, children }: RoomShellProps) {
     <>
       <color attach="background" args={["#05040a"]} />
 
-      {space ? <Starfield space={space} /> : <ProceduralStars />}
+      <ProceduralStars />
 
       <ambientLight color={palette.light} intensity={0.7} />
       <directionalLight

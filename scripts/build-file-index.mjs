@@ -12,8 +12,7 @@ const entries = [
   ["model", "shared", "both", "/models/rug.glb", "Rug"],
   ["model", "shared", "both", "/models/ceiling-tiles.glb", "Ceiling tiles"],
   ["model", "shared", "both", "/models/frame.glb", "Picture frame"],
-  ["model", "shared", "high", "/models/player.glb", "Player"],
-  ["model", "shared", "low", "/models/player-low.glb", "Player (low)"],
+  ["model", "shared", "both", "/models/player.glb", "Player"],
   ["model", "shared", "both", "/models/bookcase.glb", "Bookcase"],
   ["model", "shared", "high", "/models/classic-table.glb", "Reading table"],
   ["model", "shared", "low", "/models/classic-table-low.glb", "Reading table (low)"],
@@ -30,19 +29,14 @@ const entries = [
   ["model", "home", "both", "/models/cat-box.glb", "Cat box"],
   ["model", "home", "both", "/models/limca-cat.glb", "Limca cat"],
 
-  ["model", "architect", "both", "/models/space1.glb", "Architect backdrop"],
   ["video", "architect", "both", "/images/frames/architect-1.mp4", "Architect loop 1"],
   ["video", "architect", "both", "/images/frames/architect-2.mp4", "Architect loop 2"],
   ["video", "architect", "both", "/images/frames/architect-3.mp4", "Architect loop 3"],
 
-  ["model", "gallery", "both", "/models/space2.glb", "Gallery backdrop"],
-
-  ["model", "core", "both", "/models/space3.glb", "Core backdrop"],
   ["video", "core", "both", "/images/frames/core-1.mp4", "Core loop 1"],
   ["video", "core", "both", "/images/frames/core-2.mp4", "Core loop 2"],
   ["video", "core", "both", "/images/frames/core-3.mp4", "Core loop 3"],
 
-  ["model", "journey", "both", "/models/space4.glb", "Journey backdrop"],
   ["image", "journey", "both", "/certificates/job-ready-ai-powered-cohort.webp", "Certificate: Job Ready AI"],
   ["image", "journey", "both", "/certificates/the-web-developer-bootcamp-2026.webp", "Certificate: Web Developer Bootcamp"],
   ["image", "journey", "both", "/certificates/the-complete-python-bootcamp.webp", "Certificate: Python Bootcamp"],
@@ -52,13 +46,11 @@ const entries = [
   ["image", "journey", "both", "/certificates/complete-python-with-dsa.webp", "Certificate: Python with DSA"],
   ["image", "journey", "both", "/certificates/100-days-of-code-python.webp", "Certificate: 100 Days of Code"],
 
-  ["model", "playground", "both", "/models/space5.glb", "Playground backdrop"],
   ["model", "playground", "both", "/models/cat.glb", "Floating cat"],
   ["video", "playground", "both", "/images/frames/playground-1.mp4", "Playground loop 1"],
   ["video", "playground", "both", "/images/frames/playground-2.mp4", "Playground loop 2"],
   ["video", "playground", "both", "/images/frames/playground-3.mp4", "Playground loop 3"],
 
-  ["model", "gateway", "both", "/models/space6.glb", "Gateway backdrop"],
 ];
 
 function sizeLabel(bytes) {

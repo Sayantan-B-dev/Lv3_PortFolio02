@@ -75,7 +75,7 @@ export function RoomStage({
   const layouts = frameLayouts(room.frames.length);
 
   return (
-    <RoomShell palette={room.palette} space={room.space}>
+    <RoomShell palette={room.palette}>
       {room.kind === "room" ? (
         <Floating position={[0, 3.0, -2.1]} drift={0.12} bob={0.1} tilt={0.008}>
           <WallText

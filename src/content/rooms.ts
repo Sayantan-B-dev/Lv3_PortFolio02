@@ -1,4 +1,3 @@
-import type { SpaceId } from "./models";
 import {
   CERTIFICATIONS,
   FAQ,
@@ -78,8 +77,6 @@ export type RoomContent = {
   arrivalTitle: string;
   next?: RoomId;
   palette: RoomPalette;
-  /** Null keeps the home room sealed from the outside. */
-  space: SpaceId | null;
   /** Face angles of the hexagon that carry a window. */
   windows: readonly number[];
   doors: readonly DoorSpec[];
@@ -227,7 +224,6 @@ export const ROOMS: Record<RoomId, RoomContent> = {
     intro: "Full Stack Developer · MERN · Python",
     arrivalTitle: "Home",
     palette: SHELL_PALETTE,
-    space: null,
     windows: [],
     doors: HOME_DOORS,
     frames: [
@@ -256,7 +252,6 @@ export const ROOMS: Record<RoomId, RoomContent> = {
     arrivalTitle: "The Architect",
     next: "gallery",
     palette: SHELL_PALETTE,
-    space: "space1",
     windows: ROOM_WINDOWS,
     doors: [themedDoor("architect")],
     frames: [
@@ -318,7 +313,6 @@ export const ROOMS: Record<RoomId, RoomContent> = {
     arrivalTitle: "The Gallery",
     next: "core",
     palette: SHELL_PALETTE,
-    space: "space2",
     windows: ROOM_WINDOWS,
     doors: [themedDoor("gallery")],
     frames: projectFrames(),
@@ -341,7 +335,6 @@ export const ROOMS: Record<RoomId, RoomContent> = {
     arrivalTitle: "The Core",
     next: "journey",
     palette: SHELL_PALETTE,
-    space: "space3",
     windows: ROOM_WINDOWS,
     doors: [themedDoor("core")],
     frames: [
@@ -394,7 +387,6 @@ export const ROOMS: Record<RoomId, RoomContent> = {
     arrivalTitle: "The Journey",
     next: "playground",
     palette: SHELL_PALETTE,
-    space: "space4",
     windows: ROOM_WINDOWS,
     doors: [themedDoor("journey")],
     frames: certificateFrames(),
@@ -435,7 +427,6 @@ export const ROOMS: Record<RoomId, RoomContent> = {
     arrivalTitle: "The Playground",
     next: "gateway",
     palette: SHELL_PALETTE,
-    space: "space5",
     windows: ROOM_WINDOWS,
     doors: [themedDoor("playground")],
     frames: [
@@ -491,7 +482,6 @@ export const ROOMS: Record<RoomId, RoomContent> = {
     arrivalTitle: "The Gateway",
     next: "home",
     palette: SHELL_PALETTE,
-    space: "space6",
     windows: ROOM_WINDOWS,
     doors: [themedDoor("gateway")],
     frames: [

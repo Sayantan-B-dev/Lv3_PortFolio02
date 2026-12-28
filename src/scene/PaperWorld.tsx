@@ -11,7 +11,6 @@ import {
   Matrix4,
   MeshBasicMaterial,
   MeshStandardMaterial,
-  Points,
   Quaternion,
   RepeatWrapping,
   SphereGeometry,
@@ -34,12 +33,14 @@ import {
   type RoadStop,
 } from "@/content/road";
 import type { RoomId } from "@/content/rooms";
-import { MODELS, ROAD_TEXTURE_URL, type SpaceId } from "@/content/models";
-import { ensureWorldImage, ensureWorldModel, getImageTexture, getPreparedModel } from "./assets";
+import { ROAD_TEXTURE_URL } from "@/content/models";
+import { NightSky } from "./NightSky";
+import { ensureWorldImage, getImageTexture } from "./assets";
+import { createShadeMap, receiveShade } from "./groundShade";
 import { Roadside } from "./Roadside";
+import { CheckpointRings } from "./CheckpointRings";
 import { StopSculpture } from "./StopSculpture";
 import { PaperProps } from "./PaperProps";
-import { RoadCats } from "./RoadCats";
 import {
   asphaltDetail,
   softDisc,
@@ -54,9 +55,6 @@ const ROAD_HALF_LAT = ROAD_WIDTH / 2 / GLOBE_RADIUS;
 const ROAD_LIFT = 0.26;
 const ROAD_UV_REPEAT = LOOP_LENGTH / 6;
 const TAP_TOLERANCE = 6;
-const SKY_SIZE = 1500;
-const SKY_CLEAR_RADIUS = GLOBE_RADIUS + 18;
-const SKY_SPIN_SPEED = 0.006;
 
 function buildBand(
   latitude: number,
@@ -67,6 +65,7 @@ function buildBand(
 ) {
   const positions: number[] = [];
   const uvs: number[] = [];
+  const groundUV: number[] = [];
   const indices: number[] = [];
 
   for (let segment = 0; segment <= segments; segment += 1) {
@@ -82,6 +81,7 @@ function buildBand(
       // U runs across the road, V along it, matching the asphalt tile: lane
       // lines on the edges and dashes down the middle.
       uvs.push(edge, (segment / segments) * repeatU);
+      groundUV.push(0.5 + segment / segments, 0.5 - lat / Math.PI);
     }
   }
 
@@ -96,22 +96,27 @@ function buildBand(
   const geometry = new BufferGeometry();
   geometry.setAttribute("position", new Float32BufferAttribute(positions, 3));
   geometry.setAttribute("uv", new Float32BufferAttribute(uvs, 2));
+  geometry.setAttribute("groundUV", new Float32BufferAttribute(groundUV, 2));
   geometry.setIndex(indices);
   geometry.computeVertexNormals();
   return geometry;
 }
 
-function Globe({ lowQuality }: { lowQuality: boolean }) {
+function Globe({ lowQuality, shade }: { lowQuality: boolean; shade: ReturnType<typeof createShadeMap> }) {
   const detail = useMemo(() => lowQuality ? null : asphaltDetail(), [lowQuality]);
   useEffect(() => () => {
     detail?.normalMap.dispose();
     detail?.roughnessMap.dispose();
   }, [detail]);
   const [asphalt, setAsphalt] = useState<Texture | null>(null);
-  const sphere = useMemo(
-    () => new SphereGeometry(GLOBE_RADIUS, 128, 96),
-    [],
-  );
+  const sphere = useMemo(() => {
+    const globe = new SphereGeometry(GLOBE_RADIUS, 128, 96);
+    const uv = globe.getAttribute("uv").clone();
+    // Continuous longitude avoids interpolation across the shadow texture seam.
+    for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) + 0.25, 1 - uv.getY(i));
+    globe.setAttribute("groundUV", uv);
+    return globe;
+  }, []);
   const road = useMemo(
     () =>
       buildBand(
@@ -216,6 +221,12 @@ function Globe({ lowQuality }: { lowQuality: boolean }) {
     [],
   );
 
+  useMemo(() => {
+    for (const material of [globeMaterial, pavementMaterial, roadMaterial]) {
+      receiveShade(material, shade);
+    }
+  }, [globeMaterial, pavementMaterial, roadMaterial, shade]);
+
   useEffect(
     () => () => {
       sphere.dispose();
@@ -305,13 +316,46 @@ function PaperStop({
     sign.quaternion.copy(camera.quaternion);
     const model = sculpture.current;
     if (model) {
-      const time = wind.value;
+      const time = wind.value * 1.18;
       const phase = time * 1.45 + stop.index;
-      const rotating = ["home", "core", "playground"].includes(stop.id);
-      model.rotation.y = rotating ? time * (0.32 + stop.index * 0.04) : 0.24 * Math.sin(phase);
-      model.position.y = 0.5 + (rotating ? 0.13 : 0.05) * (1 + Math.sin(phase));
+      const parts = model.children[0]?.children ?? [];
+      model.rotation.y = 0.32 * Math.sin(phase);
+      switch (stop.id) {
+        case "home":
+          model.rotation.y = time * 0.9;
+          if (parts[1]) parts[1].rotation.x = 1.2 + 0.4 * Math.sin(phase);
+          break;
+        case "architect":
+          if (parts[3]) {
+            parts[3].rotation.set(time, time * 1.6, 0);
+            parts[3].position.y = 1.55 + 0.36 * Math.sin(phase);
+          }
+          break;
+        case "gallery":
+          parts.forEach((panel, i) => {
+            panel.position.y = 1.6 + 0.22 * Math.sin(phase * 2 + i * 1.8);
+            panel.rotation.y = (1 - i) * 0.48 + 0.42 * Math.sin(phase + i);
+          });
+          break;
+        case "core":
+          parts.forEach((ring, i) => ring.rotation.y = time * (i % 2 ? 1 : -1) + i);
+          break;
+        case "journey":
+          parts.forEach((step, i) => {
+            if (i < 7) step.scale.y = 1 + 0.45 * (1 + Math.sin(phase * 2 - i));
+            else step.rotation.y = time * 2;
+          });
+          break;
+        case "playground":
+          if (parts[0]) parts[0].rotation.set(time, time * 0.7, 0.4);
+          break;
+        case "gateway":
+          if (parts[1]) parts[1].rotation.y = time * 1.6;
+          if (parts[2]) parts[2].rotation.set(time, -time, 0);
+          break;
+      }
     }
-    const target = focused ? 1.06 : hovered ? 1.03 : 1;
+    const target = focused ? 1.06 : 1;
     scaleRef.current = MathUtils.damp(
       scaleRef.current,
       target,
@@ -322,14 +366,16 @@ function PaperStop({
   });
 
   useEffect(() => {
-    if (!hovered) return;
+    if (!focused || !hovered) return;
     document.body.style.cursor = "pointer";
     return () => {
       document.body.style.cursor = "auto";
     };
-  }, [hovered]);
+  }, [focused, hovered]);
 
-  const open = () => onOpen(stop.id);
+  const open = () => {
+    if (focused) onOpen(stop.id);
+  };
 
   return (
     <>
@@ -340,14 +386,15 @@ function PaperStop({
         </mesh>
         <mesh position={[0, 0.38, 0]}>
           <cylinderGeometry args={[2.83, 2.9, 0.12, 40]} />
-          <meshStandardMaterial color={focused || hovered ? "#ffd47a" : "#d5c5a4"} />
+          <meshStandardMaterial color={focused ? "#ffd47a" : "#d5c5a4"} />
         </mesh>
         <mesh position={[0, 0.45, 0]} rotation={[-Math.PI / 2, 0, 0]}>
           <planeGeometry args={[4.5, 3.3]} />
           <meshBasicMaterial map={softDisc()} color="#302619" transparent
             opacity={0.55} depthWrite={false} />
         </mesh>
-        <group ref={sculpture} position={[0, 0.5, 0]}>
+        <CheckpointRings active={focused} wind={wind} />
+        <group ref={sculpture} position={[0, 0.44, 0]}>
           <StopSculpture id={stop.id} />
         </group>
 
@@ -393,116 +440,6 @@ function PaperStop({
   );
 }
 
-function clearPointsInsideGlobe(model: Group) {
-  model.updateMatrixWorld(true);
-  const world = new Vector3();
-
-  model.traverse((node) => {
-    const points = node as Points;
-    if (!points.isPoints) return;
-
-    const source = points.geometry;
-    const position = source.getAttribute("position");
-    if (!position) return;
-
-    const color = source.getAttribute("color");
-    const keptPositions: number[] = [];
-    const keptColors: number[] = [];
-
-    for (let index = 0; index < position.count; index += 1) {
-      world
-        .fromBufferAttribute(position, index)
-        .applyMatrix4(points.matrixWorld);
-
-      if (world.length() < SKY_CLEAR_RADIUS) continue;
-
-      keptPositions.push(
-        position.getX(index),
-        position.getY(index),
-        position.getZ(index),
-      );
-      if (color) {
-        for (let channel = 0; channel < color.itemSize; channel += 1) {
-          keptColors.push(color.getComponent(index, channel));
-        }
-      }
-    }
-
-    const geometry = new BufferGeometry();
-    geometry.setAttribute(
-      "position",
-      new Float32BufferAttribute(keptPositions, 3),
-    );
-    if (color) {
-      geometry.setAttribute(
-        "color",
-        new Float32BufferAttribute(keptColors, color.itemSize),
-      );
-    }
-    geometry.computeBoundingSphere();
-    points.geometry = geometry;
-  });
-}
-
-function Sky({ sky }: { sky: SpaceId }) {
-  const group = useRef<Group>(null);
-  const camera = useThree((state) => state.camera);
-  const [ready, setReady] = useState(false);
-
-  useEffect(() => {
-    let active = true;
-    setReady(false);
-    ensureWorldModel(MODELS[sky]).then(() => {
-      if (active) setReady(true);
-    });
-    return () => {
-      active = false;
-    };
-  }, [sky]);
-
-  const backdrop = useMemo(() => {
-    if (!ready) return null;
-    const model = getPreparedModel(MODELS[sky], {
-      size: SKY_SIZE,
-      fit: "height",
-      shadows: false,
-    });
-    if (!model) return null;
-    model.position.y -= SKY_SIZE / 2;
-    clearPointsInsideGlobe(model as Group);
-    model.traverse((node) => {
-      const material = (node as Points).material;
-      if (!material) return;
-      for (const item of Array.isArray(material) ? material : [material]) {
-        if (!("fog" in item)) continue;
-        item.fog = false;
-        item.needsUpdate = true;
-      }
-    });
-    return model;
-  }, [ready, sky]);
-
-  // The sky is a dome around the visitor, not around the globe: follow the
-  // player so it is always centred above them, and turn only around the
-  // vertical axis so it stays upright.
-  useFrame((_, delta) => {
-    const backdropGroup = group.current;
-    if (!backdropGroup) return;
-    backdropGroup.position.copy(camera.position);
-    backdropGroup.rotation.x = 0;
-    backdropGroup.rotation.z = 0;
-    backdropGroup.rotation.y += Math.min(delta, 0.05) * SKY_SPIN_SPEED;
-  });
-
-  if (!backdrop) return null;
-
-  return (
-    <group ref={group}>
-      <primitive object={backdrop} dispose={null} />
-    </group>
-  );
-}
-
 type CloudSpec = {
   angle: number;
   radius: number;
@@ -515,7 +452,7 @@ type CloudSpec = {
   opacity: number;
 };
 
-function Clouds({ paused }: { paused: boolean }) {
+function Clouds({ paused, lowQuality }: { paused: boolean; lowQuality: boolean }) {
   const sprites = useRef<Array<Sprite | null>>([]);
   const time = useRef(0);
   const reduceMotion = useRef(false);
@@ -533,13 +470,13 @@ function Clouds({ paused }: { paused: boolean }) {
 
   const clouds = useMemo<CloudSpec[]>(() => {
     const list: CloudSpec[] = [];
-    for (let index = 0; index < 14; index += 1) {
+    for (let index = 0; index < (lowQuality ? 14 : 25); index += 1) {
       const angle = index * 2.399963 + 0.4;
       list.push({
         angle,
         radius: 56 + ((index * 17) % 36),
         height: 24 + ((index * 11) % 22),
-        speed: 0.004 + ((index * 7) % 8) * 0.0009,
+        speed: 0.015 + ((index * 7) % 8) * 0.002,
         phase: index * 1.37,
         width: 26 + ((index * 13) % 22),
         heightScale: 9 + ((index * 5) % 8),
@@ -548,11 +485,11 @@ function Clouds({ paused }: { paused: boolean }) {
       });
     }
     return list;
-  }, [maps.length]);
+  }, [maps.length, lowQuality]);
 
   useFrame((_, delta) => {
     if (!paused && !reduceMotion.current) {
-      time.current += Math.min(delta, 0.05);
+      time.current += Math.min(delta, 0.05) * 1.5;
     }
 
     clouds.forEach((cloud, index) => {
@@ -599,17 +536,21 @@ function Clouds({ paused }: { paused: boolean }) {
 
 function Wind({ wind, lowQuality }: { wind: { value: number }; lowQuality: boolean }) {
   const stream = useRef<Group>(null);
-  const { dust, streaks } = useMemo(() => {
+  const { dust, streaks, sizes, colors } = useMemo(() => {
+    const sizes: number[] = [];
     const dust: number[] = [];
     const streaks: number[] = [];
-    const count = lowQuality ? 360 : 960;
+    const colors: number[] = [];
+    const count = lowQuality ? 540 : 1440;
     for (let i = 0; i < count; i++) {
       const angle = Math.random() * Math.PI * 2;
       const latitude = ROAD_LATITUDE + (Math.random() - 0.5) * 0.32;
       const radius = GLOBE_RADIUS + 0.55 + Math.random() * 4;
       const start = new Vector3().setFromSphericalCoords(radius, Math.PI / 2 - latitude, angle);
       dust.push(start.x, start.y, start.z);
+      sizes.push(0.32 + Math.random() ** 3 * 1.65);
       if (i % 12 !== 0) continue;
+      const opacity = Math.random() * 0.5;
       const length = 0.65 + Math.random() * 1.8;
       for (let segment = 0; segment <= 8; segment++) {
         const t = segment / 8;
@@ -618,17 +559,24 @@ function Wind({ wind, lowQuality }: { wind: { value: number }; lowQuality: boole
           Math.PI / 2 - latitude + 0.003 * Math.sin(t * 4),
           angle - t * length / radius,
         );
-        if (segment > 0) streaks.push(start.x, start.y, start.z, point.x, point.y, point.z);
+        if (segment > 0) {
+          streaks.push(start.x, start.y, start.z, point.x, point.y, point.z);
+          colors.push(1, 1, 1, opacity * Math.sin((t - 0.125) * Math.PI),
+            1, 1, 1, opacity * Math.sin(t * Math.PI));
+        }
         start.copy(point);
       }
     }
-    return { dust: new Float32Array(dust), streaks: new Float32Array(streaks) };
+    return {
+      sizes: new Float32Array(sizes), dust: new Float32Array(dust),
+      streaks: new Float32Array(streaks), colors: new Float32Array(colors),
+    };
   }, [lowQuality]);
 
   useFrame(() => {
     if (!stream.current) return;
     const time = wind.value;
-    stream.current.rotation.y = -time * 0.105 - 0.025 * Math.sin(time * 1.6);
+    stream.current.rotation.y = -time * 0.15 - 0.025 * Math.sin(time * 1.6);
     stream.current.position.y = 0.14 * Math.sin(time * 1.4);
   });
 
@@ -637,15 +585,29 @@ function Wind({ wind, lowQuality }: { wind: { value: number }; lowQuality: boole
       <points>
         <bufferGeometry>
           <bufferAttribute attach="attributes-position" args={[dust, 3]} />
+          <bufferAttribute attach="attributes-grain" args={[sizes, 1]} />
         </bufferGeometry>
-        <pointsMaterial map={softDisc()} color="#ffedbc" size={0.07}
+        <pointsMaterial map={softDisc()} color="#ffedbc" size={0.036}
+          onBeforeCompile={(shader) => {
+            shader.uniforms.airTime = wind;
+            shader.vertexShader = "attribute float grain; uniform float airTime;\n" +
+              shader.vertexShader.replace("#include <begin_vertex>", `
+                #include <begin_vertex>
+                float phase = grain * 23. + position.y;
+                transformed.y += .36 * sin(phase + airTime * (1. + grain));
+                transformed.xz += .24 * vec2(sin(phase + airTime), cos(phase - airTime));
+                float drift = airTime * .036 * (grain - 1.);
+                transformed.xz = mat2(cos(drift), sin(drift), -sin(drift), cos(drift)) * transformed.xz;
+              `).replace("gl_PointSize = size;", "gl_PointSize = size * grain;");
+          }}
           transparent opacity={0.65} depthWrite={false} />
       </points>
       <lineSegments>
         <bufferGeometry>
           <bufferAttribute attach="attributes-position" args={[streaks, 3]} />
+          <bufferAttribute attach="attributes-color" args={[colors, 4]} />
         </bufferGeometry>
-        <lineBasicMaterial color="#fff6dc" transparent opacity={0.24} depthWrite={false} />
+        <lineBasicMaterial color="#fff6dc" transparent vertexColors depthWrite={false} />
       </lineSegments>
     </group>
   );
@@ -653,34 +615,24 @@ function Wind({ wind, lowQuality }: { wind: { value: number }; lowQuality: boole
 
 function Sun() {
   const group = useRef<Group>(null);
-  const camera = useThree((state) => state.camera);
-
-  useFrame(() => {
-    group.current?.quaternion.copy(camera.quaternion);
+  const direction = useMemo(() => new Vector3(78, 58, -42).normalize(), []);
+  useFrame(({ camera }) => {
+    group.current?.position.copy(camera.position).addScaledVector(direction, 180);
   });
-
   return (
-    <group ref={group} position={[78, 58, -42]}>
-      <sprite scale={[58, 58, 1]}>
-        <spriteMaterial map={softDisc()} color="#ffcf83" transparent
-          opacity={0.36} depthWrite={false} fog={false} />
+    <group ref={group}>
+      <sprite scale={[89, 89, 1]}>
+        <spriteMaterial map={softDisc()} color="#ffbc68" transparent opacity={0.22}
+          depthWrite={false} fog={false} toneMapped={false} />
       </sprite>
-      <mesh position={[0, 0, -0.08]}>
-        <circleGeometry args={[10.2, 64]} />
-        <meshBasicMaterial fog={false} color="#ffd75e" />
-      </mesh>
-      <mesh>
-        <circleGeometry args={[8.4, 64]} />
-        <meshBasicMaterial fog={false} color="#fff4bd" />
-      </mesh>
-      <mesh position={[0, 0, 0.02]}>
-        <ringGeometry args={[5.2, 5.7, 64]} />
-        <meshBasicMaterial fog={false} color="#ffb347" side={DoubleSide} />
-      </mesh>
-      <mesh position={[0, 0, 0.03]}>
-        <ringGeometry args={[3.1, 3.4, 64]} />
-        <meshBasicMaterial fog={false} color="#ffd75e" side={DoubleSide} />
-      </mesh>
+      <sprite scale={[32, 32, 1]}>
+        <spriteMaterial map={softDisc()} color="#ffdf9c" transparent opacity={0.65}
+          depthWrite={false} fog={false} toneMapped={false} />
+      </sprite>
+      <sprite scale={[8, 8, 1]}>
+        <spriteMaterial map={softDisc()} color="#fffae1" alphaTest={0.48}
+          transparent={false} fog={false} toneMapped={false} />
+      </sprite>
     </group>
   );
 }
@@ -690,7 +642,7 @@ type PaperWorldProps = {
   focusedStopId: RoomId | null;
   onOpenStop: (id: RoomId) => void;
   paused: boolean;
-  sky: SpaceId;
+  night: boolean;
 };
 
 export function PaperWorld({
@@ -698,39 +650,31 @@ export function PaperWorld({
   focusedStopId,
   onOpenStop,
   paused,
-  sky,
+  night,
 }: PaperWorldProps) {
+  const shade = useMemo(createShadeMap, []);
+  useEffect(() => () => shade.dispose(), [shade]);
   const wind = useMemo(() => ({ value: 0 }), []);
   const motion = useMemo(() => window.matchMedia("(prefers-reduced-motion: reduce)"), []);
   useFrame((_, delta) => {
-    if (!paused && !motion.matches) wind.value += Math.min(delta, 0.05);
+    if (!paused) wind.value += Math.min(delta, 0.05) * (motion.matches ? 0.12 : 1.4);
   }, -1);
   return (
     <>
-      <color attach="background" args={["#8fc3e8"]} />
-      <fogExp2 attach="fog" args={["#e5d8b9", 0.026]} />
-      <hemisphereLight args={["#cfe9ff", "#879d63", 1.05]} />
-      <ambientLight color="#fff3dc" intensity={0.28} />
-      <directionalLight
-        position={[78, 58, -42]}
-        color="#ffe2ac"
-        intensity={2.1}
-      />
-      <directionalLight
-        position={[-48, 26, -44]}
-        color="#9ec8ff"
-        intensity={0.55}
-      />
-
-      <directionalLight position={[-24, 45, 52]} color="#fff7e2" intensity={0.45} />
-      <Sky sky={sky} />
-      <Globe lowQuality={lowQuality} />
+      <color attach="background" args={[night ? "#060d25" : "#85b6d4"]} />
+      <fogExp2 attach="fog" args={[night ? "#101b3b" : "#d9d9ce", 0.026]} />
+      <hemisphereLight args={night ? ["#91afff", "#273255", 0.75] : ["#cfe9ff", "#879d63", 1.05]} />
+      <ambientLight color={night ? "#98adfa" : "#fff3dc"} intensity={night ? 0.15 : 0.28} />
+      <directionalLight position={night ? [160, 82, 40] : [78, 58, -42]}
+        color={night ? "#a9ceff" : "#ffe8c2"} intensity={night ? 0.92 : 2.45} />
+      <directionalLight position={[-48, 26, -44]} color="#9ec8ff" intensity={night ? 0.22 : 0.55} />
+      {night ? <NightSky /> : <directionalLight position={[-24, 45, 52]} color="#fff7e2" intensity={0.45} />}
+      <Globe lowQuality={lowQuality} shade={shade} />
       <Wind wind={wind} lowQuality={lowQuality} />
       <Roadside />
-      <PaperProps wind={wind} />
-      <RoadCats />
-      <Sun />
-      <Clouds paused={paused} />
+      <PaperProps wind={wind} shade={shade} />
+      {!night && <Sun />}
+      {!night && <Clouds paused={paused} lowQuality={lowQuality} />}
 
       {ROAD_STOPS.map((stop) => (
         <PaperStop

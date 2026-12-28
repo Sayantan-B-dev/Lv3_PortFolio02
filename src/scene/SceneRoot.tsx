@@ -12,10 +12,9 @@ import { setConsoleFunction } from "three";
 import type { MusicTrack } from "@/content/music";
 import { CONTENT } from "@/content/config";
 import { START_ROOM, type RoomId } from "@/content/rooms";
-import type { SpaceId } from "@/content/models";
 import { APPROACH_DISTANCE, ROAD_STOPS, getStop, type RoadStop } from "@/content/road";
 import { IntroOverlay } from "@/components/IntroOverlay";
-import { OptionsDialog } from "@/components/OptionsDialog";
+import { ControlGuide, OptionsDialog } from "@/components/OptionsDialog";
 import { OrientationGate, useTouchPortrait } from "@/components/OrientationGate";
 import { PauseOverlay } from "@/components/PauseOverlay";
 import { ProfileCard } from "@/components/ProfileCard";
@@ -28,6 +27,7 @@ import { useWorldAssets } from "@/scene/useAssets";
 import { useMusic } from "@/scene/useMusic";
 import { useSfx } from "@/scene/useSfx";
 import { useStamps } from "@/scene/useStamps";
+import { RoadCats, type CatAction } from "./RoadCats";
 import { PaperWorld } from "./PaperWorld";
 import {
   RoadControls,
@@ -57,14 +57,6 @@ const DEFAULT_MOVE_SPEED = 4.2;
 const TOUCH_SENSITIVITY = 1;
 const TOUCH_MOVE_SPEED = 4.5;
 const DEFAULT_FOV = 80;
-const SKY_IDS: readonly SpaceId[] = [
-  "space1",
-  "space2",
-  "space3",
-  "space4",
-  "space5",
-  "space6",
-];
 
 function isCoarsePointer() {
   return (
@@ -197,13 +189,14 @@ export default function SceneRoot({ musicTracks }: SceneRootProps) {
   const [isLocked, setIsLocked] = useState(false);
   const [sceneReady, setSceneReady] = useState(false);
   const [introFaded, setIntroFaded] = useState(false);
+  const [guideOpen, setGuideOpen] = useState(false);
   const [optionsOpen, setOptionsOpen] = useState(false);
   const [sensitivity, setSensitivity] = useState(defaultSensitivity);
   const [moveSpeed, setMoveSpeed] = useState(defaultMoveSpeed);
   const [fov, setFov] = useState(DEFAULT_FOV);
   const [qualityOverride, setQualityOverride] =
     useState<QualityLevel | null>(null);
-  const [sky, setSky] = useState<SpaceId>("space1");
+  const [night, setNight] = useState(false);
   const [recentreKey, setRecentreKey] = useState(0);
   const [mapOpen, setMapOpen] = useState(false);
   const [wipeKey, setWipeKey] = useState(0);
@@ -213,6 +206,8 @@ export default function SceneRoot({ musicTracks }: SceneRootProps) {
   } | null>(null);
   const [route, setRoute] = useState<RouteAhead | null>(null);
 
+  const catControls = useRef<((action: CatAction) => boolean) | null>(null);
+  const catPrompt = useRef<HTMLDivElement>(null);
   const travelledRef = useRef(0);
   const sprintBlur = useRef<HTMLDivElement>(null);
   const mapOpenRef = useRef(false);
@@ -266,11 +261,8 @@ export default function SceneRoot({ musicTracks }: SceneRootProps) {
   }, [portrait]);
 
   const coarsePointer = isCoarsePointer();
-  const paused =
-    optionsOpen ||
-    mapOpen ||
-    openStopId !== null ||
-    (!coarsePointer && !isLocked);
+  const panelOpen = optionsOpen || mapOpen || openStopId !== null;
+  const paused = guideOpen || panelOpen || (!coarsePointer && !isLocked);
 
   const openMap = useCallback(() => {
     if (mapOpenRef.current || openStopRef.current) return;
@@ -289,7 +281,7 @@ export default function SceneRoot({ musicTracks }: SceneRootProps) {
 
   const openStop = useCallback(
     (id: RoomId) => {
-      if (openStopRef.current || mapOpenRef.current) return;
+      if (paused || id !== focusedStopId || openStopRef.current || mapOpenRef.current) return;
       playBook();
       stamp(id);
       openStopRef.current = id;
@@ -297,7 +289,7 @@ export default function SceneRoot({ musicTracks }: SceneRootProps) {
       setFocusedStopId(null);
       if (document.pointerLockElement) document.exitPointerLock();
     },
-    [playBook, stamp],
+    [focusedStopId, paused, playBook, stamp],
   );
 
   const closeStop = useCallback(() => {
@@ -350,45 +342,37 @@ export default function SceneRoot({ musicTracks }: SceneRootProps) {
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "m" || event.key === "M") {
-        if (event.ctrlKey || event.metaKey || event.altKey) return;
+      const key = event.key.toLowerCase();
+      if (["m", "c", "r", "y"].includes(key)) {
+        if (event.repeat || event.ctrlKey || event.metaKey || event.altKey) return;
         const target = event.target as HTMLElement | null;
-        if (
-          target &&
-          (target.tagName === "INPUT" ||
-            target.tagName === "TEXTAREA" ||
-            target.isContentEditable)
-        ) {
-          return;
-        }
-        if (optionsOpen || openStopRef.current) return;
-
+        if (target?.matches("input, textarea, select") || target?.isContentEditable) return;
+        if (openStopRef.current) return;
         event.preventDefault();
-        if (mapOpenRef.current) closeMap();
-        else openMap();
-        return;
-      }
-
-      if (event.key === "y" || event.key === "Y") {
-        if (event.ctrlKey || event.metaKey || event.altKey) return;
-        const target = event.target as HTMLElement | null;
-        if (
-          target &&
-          (target.tagName === "INPUT" ||
-            target.tagName === "TEXTAREA" ||
-            target.isContentEditable)
-        ) {
-          return;
+        if (key === "m") {
+          setGuideOpen(false);
+          mapOpenRef.current = false;
+          setMapOpen(false);
+          setOptionsOpen(!optionsOpen);
+          if (optionsOpen) lockRequestRef.current?.(true);
+          else if (document.pointerLockElement) document.exitPointerLock();
+        } else if (key === "y") {
+          setNight((current) => !current);
+        } else if (!optionsOpen && key === "r") {
+          setGuideOpen(false);
+          if (mapOpenRef.current) closeMap();
+          else openMap();
+        } else if (!optionsOpen && !mapOpenRef.current && key === "c") {
+          setGuideOpen((open) => !open);
         }
-        event.preventDefault();
-        setSky((current) => {
-          const choices = SKY_IDS.filter((id) => id !== current);
-          return choices[Math.floor(Math.random() * choices.length)];
-        });
         return;
       }
 
       if (event.key !== "Escape") return;
+      if (guideOpen) {
+        setGuideOpen(false);
+        return;
+      }
 
       if (openStopRef.current) {
         event.preventDefault();
@@ -417,7 +401,7 @@ export default function SceneRoot({ musicTracks }: SceneRootProps) {
 
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [closeMap, closeStop, openMap, optionsOpen]);
+  }, [closeMap, closeStop, openMap, optionsOpen, guideOpen]);
 
   const stop = getStop(activeStop);
   const focusedStop = focusedStopId ? getStop(focusedStopId) : null;
@@ -439,6 +423,7 @@ export default function SceneRoot({ musicTracks }: SceneRootProps) {
     setIsLocked(locked);
     if (locked) return;
 
+    setGuideOpen(false);
     lastUnlockAt.current = Date.now();
     if (openStopRef.current || mapOpenRef.current) return;
     setOptionsOpen(true);
@@ -500,10 +485,11 @@ export default function SceneRoot({ musicTracks }: SceneRootProps) {
                   lowQuality={quality === "low"}
                   focusedStopId={focusedStopId}
                   onOpenStop={openStop}
-                  paused={paused}
-                  sky={sky}
+                  paused={panelOpen}
+                  night={night}
                 />
                 <RoadControls
+                  catControls={catControls}
                   sprintBlur={sprintBlur}
                   travelledRef={travelledRef}
                   onEnter={openStop}
@@ -523,6 +509,7 @@ export default function SceneRoot({ musicTracks }: SceneRootProps) {
                   moveInputRef={moveInputRef}
                   lookInputRef={lookInputRef}
                 />
+                <RoadCats paused={paused} controls={catControls} prompt={catPrompt} />
                 <RenderMetricsBridge />
               </Canvas>
               {quality !== "low" && <div ref={sprintBlur} className="sprint-blur" aria-hidden />}
@@ -624,6 +611,20 @@ export default function SceneRoot({ musicTracks }: SceneRootProps) {
                 <div aria-hidden className="hud-crosshair" />
               ) : null}
 
+              <div ref={catPrompt} className="glass-chip hud-focus-prompt cat-prompt" data-mode="">
+                {coarsePointer ? (
+                  <>
+                    <button className="cat-pick" onClick={() => catControls.current?.("pick")}>Pick up cat</button>
+                    <button className="cat-held" onClick={() => catControls.current?.("pet")}>Pet</button>
+                    <button className="cat-held" onClick={() => catControls.current?.("throw")}>Toss</button>
+                  </>
+                ) : (
+                  <>
+                    <span className="cat-pick">E &middot; Pick up cat</span>
+                    <span className="cat-held">Left click &middot; Pet / Right click &middot; Toss</span>
+                  </>
+                )}
+              </div>
               {focusedStop && !paused ? (
                 <div className="glass-chip hud-focus-prompt">
                   {coarsePointer ? (
@@ -712,6 +713,13 @@ export default function SceneRoot({ musicTracks }: SceneRootProps) {
             </div>
           ) : null}
 
+          {guideOpen && !panelOpen && (
+            <aside className="glass control-guide" aria-label="Controls">
+              <h2 className="options-heading">Controls</h2>
+              <ControlGuide />
+            </aside>
+          )}
+
           <IntroOverlay
             visible={!sceneReady}
             progress={assets.percent}
@@ -752,6 +760,7 @@ export default function SceneRoot({ musicTracks }: SceneRootProps) {
 
           {sceneReady &&
           introFaded &&
+          !guideOpen &&
           !optionsOpen &&
           !mapOpen &&
           !openStopId &&
@@ -780,7 +789,7 @@ export default function SceneRoot({ musicTracks }: SceneRootProps) {
               moveSpeed={moveSpeed}
               fov={fov}
               quality={quality}
-              sky={sky}
+              night={night}
               coarsePointer={coarsePointer}
               musicTitle={music.track.title}
               musicPlaying={music.playing}
@@ -798,14 +807,14 @@ export default function SceneRoot({ musicTracks }: SceneRootProps) {
               onMoveSpeedChange={setMoveSpeed}
               onFovChange={setFov}
               onQualityChange={setQualityOverride}
-              onSkyChange={setSky}
+              onNightChange={setNight}
               onRecentre={() => setRecentreKey((key) => key + 1)}
               onReset={() => {
                 setSensitivity(defaultSensitivity());
                 setMoveSpeed(defaultMoveSpeed());
                 setFov(DEFAULT_FOV);
                 setQualityOverride(null);
-                setSky("space1");
+                setNight(false);
               }}
               onClose={handleCloseOptions}
             />

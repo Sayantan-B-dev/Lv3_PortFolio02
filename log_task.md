@@ -95,3 +95,11 @@ Black-and-white hand-cut paper-art portfolio: endless looping road around a glob
 
 ## Wind and reflective stops
 - Added counterflow dust, wind lines, shader tree sway and animated metallic sculptures. TypeScript and HTTP 200 passed. Same three legacy asset failures. Browser unavailable.
+- Uncommitted per request. Ambient motion continues without pointer lock. Increased sway, wind and cloud speed. Maple cutout masks 52,585 pale pixels. TypeScript, diff check and HTTP 200 passed. Browser unavailable.
+- Uncommitted. Shared globe shade texture for static scenery, instanced cat/player contact shadows, varied drifting dust, layered noise clouds and sun halo. TypeScript, diff and HTTP 200 passed. 32/35 tests passed with same asset failures. Visual/FPS checks unavailable.
+- Restored mixed cat models with paw-height sampling, visible spawn pair, block hands, pet and toss. Added randomized pebbles, stronger tree shadows, animated stops, C guide, M menu, R map, Ctrl crouch and Y procedural night. Removed six sky models. No commit requested.
+- Simulated both cat pickups, squish and 6.7 m landings using local GLBs. TypeScript and HTTP 200 passed. Same three missing legacy asset failures. No browser visual check.
+- Uncommitted. Four tapered neon arcs rise only with close aim. Shared focus gate for clicks, taps and E. Reduced dust and pebbles, faded threads, brick tree borders, longer arms and 2.4 s petting.
+- 35 focus simulations and both cat interactions passed. TypeScript, diff and HTTP 200 passed. Same three legacy asset failures. Browser visuals unverified.
+- Fixed ring uniforms on the live shader material, sped up ambient motion, reduced crosshair to 2px and added rounded textured bricks and noisy stones. Fiber applyProps simulation plus 35 focus checks, types, diff and HTTP 200 passed. Three legacy asset tests still fail. No commit.
+- Restored 13 referenced room assets in e822760 and indexed the current player for both tiers. Regenerated 37 entries. All 35 tests, TypeScript, HTTP 200 and diff checks passed. Browser host unavailable for visual and FPS checks.

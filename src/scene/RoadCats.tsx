@@ -4,9 +4,11 @@ import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   AnimationMixer,
+  InstancedMesh,
   Group,
   Matrix4,
-  Mesh,
+  Box3,
+  MathUtils,
   Quaternion,
   Vector3,
 } from "three";
@@ -17,11 +19,13 @@ import {
   MAX_LATERAL,
   RING_RADIUS,
   ROAD_LATITUDE,
+  ROAD_WIDTH,
   surfaceBasis,
-  surfacePoint,
   travelDelta,
   wrapAngle,
 } from "@/content/road";
+import { CatHands } from "./CatHands";
+import { softDisc } from "./paperTextures";
 import { MODELS } from "@/content/models";
 import {
   ensureWorldModel,
@@ -30,15 +34,14 @@ import {
   getPreparedModel,
 } from "./assets";
 
-const FULL_COUNT = 96;
-const LOW_COUNT = 54;
-const CAT_HEIGHT = 0.72;
-const HOVER_HEIGHT = 0.32;
+const FULL_COUNT = 56;
+const LOW_COUNT = 38;
+const CAT_HEIGHT = 0.82;
+const PET_DURATION = 2.4;
 /** Beyond this distance a cat just wanders; inside it runs away from the player. */
-const FLEE_RADIUS = 4.2;
-/** Faster than the player's full sprint, so no cat can be caught. */
-const FLEE_SPEED = 12.5;
-const FLEE_MAX_SPEED = 14;
+const FLEE_RADIUS = 2.6;
+const FLEE_SPEED = 2.65;
+const FLEE_MAX_SPEED = 4.2;
 const PLAYER_CLEARANCE = 1.1;
 const LATERAL_LIMIT = MAX_LATERAL - 0.08;
 const SEPARATION = 0.7;
@@ -53,17 +56,19 @@ type CatState = {
   retargetAt: number;
   speed: number;
   phase: number;
-  hopPhase: number;
-  hopFreq: number;
-  modelIndex: number;
 };
 
 type CatRig = {
   root: Group;
-  bounce: Group;
-  mixer: AnimationMixer | null;
-  materials: Mesh["material"][];
+  body: Group;
+  mixer: AnimationMixer;
+  duration: number;
+  stride: number;
+  feet: Float32Array;
+  boxed: boolean;
 };
+
+const roadRadius = (GLOBE_RADIUS + 0.26) * Math.cos(ROAD_WIDTH / 2 / GLOBE_RADIUS);
 
 function seeded(seed: number) {
   let value = seed >>> 0;
@@ -96,29 +101,49 @@ function createCats(count: number): CatState[] {
       retargetAt: random() * 2,
       speed: 0.9 + random() * 1.3,
       phase: random() * Math.PI * 2,
-      hopPhase: random() * Math.PI * 2,
-      hopFreq: 7 + random() * 5,
-      // Three of four cats sit in a box (cheap mesh), one is the animated
-      // orange cat model.
-      modelIndex: index % 4,
     };
   });
 }
 
-function modelForIndex(modelIndex: number) {
-  return modelIndex <= 2 ? MODELS.catBox : MODELS.limcaCat;
-}
+export type CatAction = "pick" | "pet" | "throw";
+export type CatControls = { current: ((action: CatAction) => boolean) | null };
 
-const BOX_RIG_KEY = "road-cat-box-rig";
-
-export function RoadCats() {
+export function RoadCats({ paused, controls, prompt }: {
+  paused: boolean;
+  controls: CatControls;
+  prompt: { current: HTMLDivElement | null };
+}) {
+  const hands = useRef<Group>(null);
+  const right = useRef<Group>(null);
+  const interaction = useMemo(() => ({
+    near: -1, held: -1, flying: -1, pet: 0, flight: 0,
+    origin: new Vector3(), orientation: new Quaternion(), targetRotation: new Quaternion(), aim: new Vector3(),
+    landing: new Vector3(), normal: new Vector3(), offset: new Vector3(),
+  }), []);
+  useEffect(() => {
+    controls.current = (action) => {
+      if (paused) return false;
+      if (interaction.held < 0) {
+        if (action !== "pick" || interaction.near < 0 || interaction.flying >= 0) return false;
+        interaction.held = interaction.near;
+        interaction.pet = 0;
+        return true;
+      }
+      if (action === "pet" && interaction.pet <= 0) interaction.pet = PET_DURATION;
+      if (action === "throw") interaction.flight = -1;
+      return true;
+    };
+    return () => { controls.current = null; };
+  }, [controls, interaction, paused]);
   const camera = useThree((state) => state.camera);
   const cats = useRef<CatState[]>([]);
+  const shadows = useRef<InstancedMesh>(null);
+  const shadowMatrix = useMemo(() => new Matrix4(), []);
+  const shadowScale = useMemo(() => new Vector3(), []);
   const rigs = useRef<Array<CatRig | null>>([]);
   const [ready, setReady] = useState(false);
 
   const container = useMemo(() => new Group(), []);
-  const clockUniform = useMemo(() => ({ value: 0 }), []);
 
   const upVector = useMemo(() => new Vector3(), []);
   const forwardVector = useMemo(() => new Vector3(), []);
@@ -131,10 +156,7 @@ export function RoadCats() {
 
   useEffect(() => {
     let active = true;
-    Promise.all([
-      ensureWorldModel(MODELS.catBox),
-      ensureWorldModel(MODELS.limcaCat),
-    ]).then(() => {
+    Promise.all([ensureWorldModel(MODELS.limcaCat), ensureWorldModel(MODELS.catBox)]).then(() => {
       if (active) setReady(true);
     });
     return () => {
@@ -147,111 +169,67 @@ export function RoadCats() {
 
     const count = getAssetTier() === "low" ? LOW_COUNT : FULL_COUNT;
     const states = createCats(count);
+    // A pair on the starting straight stays visible while the visitor reads the controls.
+    for (const [index, distance, lateral] of [[0, 3.8, -0.55], [1, 6.5, 1.1]]) {
+      Object.assign(states[index], {
+        travelled: distance, lateral, targetTravelled: distance + 1,
+        targetLateral: lateral, retargetAt: 10,
+      });
+    }
     cats.current = states;
     rigs.current = new Array(count).fill(null);
 
-    const ownMaterials: Mesh["material"][] = [];
-
+    const samples = new Map<string, Float32Array>();
+    const bounds = new Box3();
     states.forEach((cat, index) => {
-      const url = modelForIndex(cat.modelIndex);
-      const model = getPreparedModel(url, {
-        size: CAT_HEIGHT,
-        fit: "height",
-        shadows: false,
-      });
+      let url: string = index % 3 === 1 ? MODELS.catBox : MODELS.limcaCat;
+      const options = { size: CAT_HEIGHT, fit: "height", shadows: false } as const;
+      let model = getPreparedModel(url, options);
+      if (!model) {
+        url = url === MODELS.catBox ? MODELS.limcaCat : MODELS.catBox;
+        model = getPreparedModel(url, options);
+      }
       if (!model) return;
-
-      // The boxed cat file has no animation clip, so its head, ears and paws
-      // are moved in a small vertex shader instead.
-      if (url === MODELS.catBox) {
-        model.traverse((node) => {
-          const mesh = node as Mesh;
-          if (!mesh.isMesh) return;
-          const source = Array.isArray(mesh.material)
-            ? mesh.material[0]
-            : mesh.material;
-          const material = source.clone();
-          material.onBeforeCompile = (shader) => {
-            shader.uniforms.uCatTime = clockUniform;
-            shader.uniforms.uCatPhase = { value: cat.phase };
-            shader.vertexShader =
-              `uniform float uCatTime;\nuniform float uCatPhase;\n` +
-              shader.vertexShader;
-            shader.vertexShader = shader.vertexShader.replace(
-              "#include <begin_vertex>",
-              `#include <begin_vertex>
-              {
-                float t = uCatTime * 6.0 + uCatPhase;
-                vec3 p = transformed;
-                float headMask = smoothstep(29.0, 33.5, p.z);
-                float earMask = smoothstep(36.5, 39.5, p.z) * smoothstep(4.5, 6.5, abs(p.x));
-                float pawMask = smoothstep(12.0, 14.5, p.z) * (1.0 - smoothstep(21.0, 23.5, p.z)) * smoothstep(4.5, 6.5, abs(p.x));
-                vec3 d = p - vec3(0.0, 0.0, 31.0);
-                float nod = sin(t * 0.42 + 0.6) * 0.16;
-                float sway = sin(t * 0.31) * 0.14;
-                float ny = d.y * cos(nod) - d.z * sin(nod);
-                float nz = d.y * sin(nod) + d.z * cos(nod);
-                float nx = d.x * cos(sway) + nz * sin(sway);
-                nz = -d.x * sin(sway) + nz * cos(sway);
-                transformed = mix(p, vec3(nx, ny, 31.0 + nz), headMask);
-                transformed.z += sin(t * 1.6 + sign(p.x) * 1.1) * 1.5 * earMask;
-                transformed.x += sin(t * 2.2) * 0.8 * earMask * sign(p.x);
-                transformed.z += abs(sin(t * 1.1 + sign(p.x) * 0.7)) * 2.0 * pawMask;
-                transformed.y += sin(t * 1.3 + sign(p.x)) * 0.9 * pawMask;
-              }`,
-            );
-          };
-          material.customProgramCacheKey = () => BOX_RIG_KEY;
-          material.needsUpdate = true;
-          mesh.material = material;
-          ownMaterials.push(material);
-        });
-      }
-
-      const root = new Group();
-      const bounce = new Group();
-      const sizeWrap = new Group();
-      sizeWrap.scale.setScalar(0.92 + ((index * 7) % 5) * 0.045);
-      sizeWrap.add(model);
-      bounce.add(sizeWrap);
-      root.add(bounce);
-      container.add(root);
-
-      let mixer: AnimationMixer | null = null;
-      const clips = getModelAnimations(url);
-      if (clips.length > 0) {
-        mixer = new AnimationMixer(model);
-        for (const clip of clips) {
-          const action = mixer.clipAction(clip);
-          action.play();
-          action.time = (index * 0.37) % Math.max(clip.duration, 0.01);
+      const clip = getModelAnimations(url)[0];
+      const mixer = new AnimationMixer(model);
+      if (clip) mixer.clipAction(clip).play();
+      // Sample the actual lowest paw once per pose, before applying world transforms.
+      let feet = samples.get(url);
+      if (!feet) {
+        feet = new Float32Array(clip ? 48 : 1);
+        samples.set(url, feet);
+        for (let i = 0; i < feet.length; i++) {
+          mixer.setTime(i * (clip?.duration ?? 1) / feet.length);
+          model.updateMatrixWorld(true);
+          feet[i] = bounds.setFromObject(model, true).min.y;
         }
-        mixer.update(0);
       }
-
-      rigs.current[index] = { root, bounce, mixer, materials: ownMaterials };
+      const root = new Group();
+      const body = new Group();
+      body.add(model);
+      root.add(body);
+      root.scale.setScalar(0.92 + ((index * 7) % 5) * 0.045);
+      container.add(root);
+      rigs.current[index] = {
+        root, body, mixer, feet, boxed: url === MODELS.catBox,
+        duration: clip?.duration ?? 1, stride: cat.phase / (2 * Math.PI),
+      };
     });
-
     return () => {
       for (const rig of rigs.current) {
         if (!rig) continue;
-        rig.mixer?.stopAllAction();
-        if (rig.mixer) rig.mixer.uncacheRoot(rig.root);
+        rig.mixer.stopAllAction();
+        rig.mixer.uncacheRoot(rig.mixer.getRoot());
         container.remove(rig.root);
-      }
-      for (const material of ownMaterials) {
-        const list = Array.isArray(material) ? material : [material];
-        for (const item of list) item.dispose();
       }
       rigs.current = [];
       cats.current = [];
     };
-  }, [clockUniform, container, ready]);
+  }, [container, ready]);
 
   useFrame(({ clock }, delta) => {
-    const step = Math.min(delta, 0.05);
+    const step = paused ? 0 : Math.min(delta, 0.05);
     const time = clock.elapsedTime;
-    clockUniform.value = time;
 
     const list = cats.current;
     if (list.length === 0) return;
@@ -266,7 +244,37 @@ export function RoadCats() {
       ROAD_LATITUDE
     ) * GLOBE_RADIUS;
 
-    for (const cat of list) {
+    const state = interaction;
+    camera.getWorldDirection(state.aim);
+    const playerAngle = Math.atan2(camera.position.x, camera.position.z);
+    const frame = surfaceBasis(playerAngle);
+    state.normal.set(...frame.up);
+    if (state.held >= 0 && state.flight < 0) {
+      const rig = rigs.current[state.held]!;
+      const cat = list[state.held];
+      state.origin.copy(rig.root.position);
+      state.orientation.copy(rig.root.quaternion);
+      const along = state.aim.dot(forwardVector.set(...frame.forward));
+      const across = state.aim.dot(leftVector.set(...frame.right));
+      const horizontal = Math.hypot(along, across);
+      const forward = horizontal > 0.01 ? along / horizontal : 1;
+      const sideways = horizontal > 0.01 ? across / horizontal : 0;
+      const range = 7.5 + 1.5 * state.aim.dot(state.normal);
+      cat.travelled = playerTravelled + range * forward;
+      cat.lateral = MathUtils.clamp(playerLateral + range * sideways, -LATERAL_LIMIT, LATERAL_LIMIT);
+      cat.vTravelled = forward;
+      cat.vLateral = sideways;
+      cat.retargetAt = 0;
+      state.flying = state.held;
+      state.held = -1;
+      state.flight = 0;
+    }
+    if (hands.current) hands.current.visible = state.held >= 0;
+    let best = 2.55;
+    state.near = -1;
+    for (let index = 0; index < list.length; index++) {
+      if (index === state.held || index === state.flying) continue;
+      const cat = list[index];
       const reached =
         Math.abs(travelDelta(cat.travelled, cat.targetTravelled)) < 0.6 &&
         Math.abs(cat.targetLateral - cat.lateral) < 0.4;
@@ -283,6 +291,15 @@ export function RoadCats() {
       const dt = travelDelta(playerTravelled, cat.travelled);
       const dl = cat.lateral - playerLateral;
       const distance = Math.hypot(dt, dl);
+      if (distance < best && rigs.current[index] && state.held < 0 && state.flying < 0) {
+        state.offset.set(...frame.forward).multiplyScalar(dt)
+          .addScaledVector(leftVector.set(...frame.right), dl)
+          .addScaledVector(state.normal, roadRadius + 0.36 - camLength);
+        if (state.aim.dot(state.offset.normalize()) > 0.56) {
+          best = distance;
+          state.near = index;
+        }
+      }
       let fleeing = false;
 
       if (distance < FLEE_RADIUS) {
@@ -329,7 +346,7 @@ export function RoadCats() {
         cat.vLateral = Math.abs(cat.vLateral) * 0.35;
       }
 
-      // Never let the player touch a cat: shove it out of the clear zone.
+      // Leave room for the first-person camera while the cat is on the ground.
       const dtNow = travelDelta(playerTravelled, cat.travelled);
       const dlNow = cat.lateral - playerLateral;
       const distNow = Math.hypot(dtNow, dlNow);
@@ -352,10 +369,17 @@ export function RoadCats() {
       }
     }
 
+    if (prompt.current) {
+      const mode = paused ? "" : state.held >= 0 ? "held" : state.near >= 0 ? "near" : "";
+      if (prompt.current.dataset.mode !== mode) prompt.current.dataset.mode = mode;
+    }
+
     // Keep the crowd from stacking on the same spot.
     for (let pass = 0; pass < 2; pass += 1) {
       for (let a = 0; a < list.length; a += 1) {
+        if (a === state.held || a === state.flying) continue;
         for (let b = a + 1; b < list.length; b += 1) {
+          if (b === state.held || b === state.flying) continue;
           const first = list[a];
           const second = list[b];
           const dt = travelDelta(first.travelled, second.travelled);
@@ -385,15 +409,55 @@ export function RoadCats() {
       }
     }
 
+    const shadowMesh = shadows.current;
+    let shadowCount = 0;
+    // The road is a chord across the globe, so its normal stays at the centre latitude.
+    const stamp = (angle: number, lateral: number, width: number, length: number) => {
+      if (!shadowMesh) return;
+      const { up, forward } = surfaceBasis(angle);
+      upVector.set(...up);
+      forwardVector.set(...forward);
+      leftVector.crossVectors(upVector, forwardVector).normalize();
+      positionVector.copy(upVector).multiplyScalar(roadRadius + 0.021)
+        .addScaledVector(leftVector, -lateral);
+      shadowMatrix.makeBasis(leftVector, forwardVector.negate(), upVector)
+        .scale(shadowScale.set(width, length, 1)).setPosition(positionVector);
+      shadowMesh.setMatrixAt(shadowCount++, shadowMatrix);
+    };
+    stamp(playerAngle, playerLateral, 0.9, 1.1);
+    const offset = -0.65 * (0.88 * Math.cos(playerAngle) + 0.47 * Math.sin(playerAngle));
+    stamp(playerAngle + offset / RING_RADIUS, playerLateral, 0.73, 1.65);
+
     for (let index = 0; index < list.length; index += 1) {
       const cat = list[index];
       const rig = rigs.current[index];
       if (!rig) continue;
 
+      rig.root.visible = index === state.held || index === state.flying ||
+        Math.abs(travelDelta(playerTravelled, cat.travelled)) < 24;
+      if (!rig.root.visible) continue;
+      if (index === state.held && hands.current && right.current) {
+        state.pet = Math.max(0, state.pet - (paused ? 0 : step));
+        const elapsed = PET_DURATION - state.pet;
+        const reachWeight = MathUtils.smoothstep(Math.min(elapsed, state.pet), 0, 0.42);
+        const stroke = reachWeight * Math.sin(elapsed * Math.PI * 1.65) ** 2;
+        const reach = hands.current;
+        reach.quaternion.copy(camera.quaternion);
+        reach.position.set(0, -0.36, -0.94).applyQuaternion(camera.quaternion).add(camera.position);
+        right.current.position.set(
+          0.135 + 0.2 * Math.sin(reachWeight * Math.PI) - reachWeight * 0.115,
+          -0.037 + reachWeight * 0.605 - stroke * 0.072,
+          0.025 + reachWeight * 0.07 - stroke * 0.15,
+        );
+        right.current.rotation.set(0.16 * stroke, 0.42 + reachWeight * 0.17, 0);
+        rig.root.position.copy(reach.position);
+        rig.root.quaternion.copy(camera.quaternion);
+        rig.root.scale.set(0.62 + stroke * 0.04, 0.62 - stroke * 0.07, 0.62 + stroke * 0.04);
+        continue;
+      }
+      rig.root.scale.setScalar(0.92 + ((index * 7) % 5) * 0.045);
       const angle = CAMERA_START_ANGLE + cat.travelled / RING_RADIUS;
-      const latitude = ROAD_LATITUDE - cat.lateral / GLOBE_RADIUS;
-      const point = surfacePoint(angle, latitude);
-      const { up, forward } = surfaceBasis(angle, latitude);
+      const { up, forward } = surfaceBasis(angle);
 
       upVector.set(up[0], up[1], up[2]);
       forwardVector.set(forward[0], forward[1], forward[2]);
@@ -401,8 +465,8 @@ export function RoadCats() {
       basisMatrix.makeBasis(leftVector, upVector, forwardVector);
       baseQuaternion.setFromRotationMatrix(basisMatrix);
 
-      positionVector.set(point[0], point[1], point[2]);
-      rig.root.position.copy(positionVector);
+      rig.root.position.copy(upVector).multiplyScalar(roadRadius - 0.006)
+        .addScaledVector(leftVector, -cat.lateral);
 
       // Local +Z runs along the road; local +X points to the left.
       const localX = -cat.vLateral;
@@ -412,22 +476,48 @@ export function RoadCats() {
       yawQuaternion.setFromAxisAngle(upAxis, yaw);
       rig.root.quaternion.copy(baseQuaternion).multiply(yawQuaternion);
 
-      const motion = Math.min(1, speed / 3);
-      const hop =
-        speed > 0.4
-          ? Math.abs(Math.sin(time * cat.hopFreq + cat.hopPhase)) *
-            (0.04 + 0.1 * motion)
-          : 0;
-      rig.bounce.position.y =
-        HOVER_HEIGHT + hop + Math.sin(time * 2.2 + cat.phase) * 0.012;
-      rig.bounce.rotation.x =
-        Math.sin(time * cat.hopFreq + cat.hopPhase) * 0.1 * motion;
-      rig.bounce.rotation.z =
-        Math.sin(time * cat.hopFreq * 0.5 + cat.phase) * 0.16 * motion;
-
-      rig.mixer?.update(step * (0.7 + motion * 1.5));
+      rig.stride = (rig.stride + step * Math.min(3.5, speed / rig.root.scale.x)) % 1;
+      if (rig.boxed) {
+        rig.body.rotation.y = 0.08 * Math.sin(rig.stride * 2 * Math.PI);
+      } else {
+        rig.mixer.setTime(rig.stride * rig.duration);
+      }
+      const { feet } = rig;
+      const sample = rig.stride * feet.length;
+      const first = Math.floor(sample);
+      const next = (first + 1) % feet.length;
+      rig.body.position.y = -MathUtils.lerp(feet[first], feet[next], sample - first);
+      if (index === state.flying) {
+        state.flight = Math.min(1, state.flight + step / 1.05);
+        const t = state.flight;
+        state.landing.copy(rig.root.position);
+        rig.root.position.lerpVectors(state.origin, state.landing, t)
+          .addScaledVector(upVector, 5.8 * t * (1 - t));
+        state.targetRotation.copy(rig.root.quaternion);
+        rig.root.quaternion.slerpQuaternions(state.orientation, state.targetRotation, t);
+        rig.root.scale.multiplyScalar(0.65 + 0.35 * Math.min(t * 3, 1));
+        if (t === 1) state.flying = -1;
+        const shadowAngle = Math.atan2(rig.root.position.x, rig.root.position.z);
+        const latitude = Math.asin(rig.root.position.y / rig.root.position.length());
+        stamp(shadowAngle, (ROAD_LATITUDE - latitude) * GLOBE_RADIUS, 0.75, 0.95);
+      } else {
+        stamp(angle, cat.lateral, 0.86, 1.02);
+      }
+    }
+    if (shadowMesh) {
+      shadowMesh.count = shadowCount;
+      shadowMesh.instanceMatrix.needsUpdate = true;
     }
   });
 
-  return ready ? <primitive object={container} dispose={null} /> : null;
+  return ready ? (
+    <>
+      <CatHands hands={hands} right={right} />
+      <primitive object={container} dispose={null} />
+      <instancedMesh ref={shadows} args={[undefined, undefined, FULL_COUNT + 2]} frustumCulled={false}>
+        <planeGeometry />
+        <meshBasicMaterial map={softDisc()} color="#161625" transparent opacity={0.55} depthWrite={false} />
+      </instancedMesh>
+    </>
+  ) : null;
 }

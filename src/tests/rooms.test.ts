@@ -195,7 +195,6 @@ describe("room content", () => {
   });
 
   it("seals home and gives every themed room four windows", () => {
-    expect(ROOMS.home.space).toBeNull();
     expect(ROOMS.home.windows).toHaveLength(0);
     const windowAngles = ROOM_FACE_ANGLES.filter(
       (angle) => angle !== 0 && angle !== Math.PI,
@@ -204,12 +203,7 @@ describe("room content", () => {
       expect(ROOMS[id].windows).toEqual(windowAngles);
     }
 
-    const spaces = THEMED_ROOM_ORDER.map((id) => ROOMS[id].space);
-    expect(new Set(spaces).size).toBe(THEMED_ROOM_ORDER.length);
-    for (const space of spaces) {
-      expect(space).not.toBeNull();
-      expect(MODELS[space!]).toMatch(/^\/models\/space[1-6]\.glb$/);
-    }
+    expect(MODEL_URLS.some((url) => /\/space\d+\.glb$/.test(url))).toBe(false);
   });
 });
 
