@@ -381,7 +381,10 @@ export function RoadControls({
       if (pausedRef.current || !document.pointerLockElement) return;
       if (event.type === "pointerdown" && event.button !== 2) return;
       if (event.type === "click" && event.button !== 0) return;
-      if (catControls.current?.(event.type === "pointerdown" ? "throw" : "pet")) {
+      const handled = event.type === "pointerdown"
+        ? catControls.current?.("throw")
+        : catControls.current?.("pick") || catControls.current?.("pet");
+      if (handled) {
         event.preventDefault();
         event.stopImmediatePropagation();
       }

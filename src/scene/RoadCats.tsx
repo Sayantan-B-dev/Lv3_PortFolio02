@@ -131,6 +131,7 @@ export function RoadCats({ paused, controls, prompt, onAction }: {
         onAction("pick");
         return true;
       }
+      if (action === "pick") return false;
       if (action === "pet" && interaction.pet <= 0) {
         interaction.pet = PET_DURATION;
         onAction("pet");

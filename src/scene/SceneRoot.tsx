@@ -652,7 +652,7 @@ export default function SceneRoot({ musicTracks }: SceneRootProps) {
                   </>
                 ) : (
                   <>
-                    <span className="cat-pick">E &middot; Pick up cat</span>
+                    <span className="cat-pick">E / Click &middot; Pick up cat</span>
                     <span className="cat-held">Left click &middot; Pet / Right click &middot; Toss</span>
                   </>
                 )}

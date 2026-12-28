@@ -533,6 +533,9 @@
 .cat-prompt {
   top: 68%;
   pointer-events: none;
+  padding: 0.3rem 0.65rem;
+  font-size: 0.75rem;
+  line-height: 1rem;
 }
 
 .cat-prompt button {
