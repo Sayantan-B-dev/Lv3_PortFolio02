@@ -31,11 +31,21 @@ import { ensureWorldModel, getModelScene } from "./assets";
  * instanced along the road, so a whole city block costs a handful of draw
  * calls whatever the prop count.
  */
-export type CityLayer = "trees" | "city" | "maple" | "oldTree";
+export type CityLayer =
+  | "trees"
+  | "city"
+  | "maple"
+  | "oldTree"
+  | "bush-1"
+  | "bush-2"
+  | "bush-3";
 
-/** Light files first; the city fills the road, then extra trees fill the walk. */
+/** Trees and hedges line the road; buildings and larger trees sit behind them. */
 export const CITY_LOAD_ORDER: readonly CityLayer[] = [
   "trees",
+  "bush-1",
+  "bush-2",
+  "bush-3",
   "city",
   "oldTree",
   "maple",
@@ -136,6 +146,9 @@ type RowSpec = {
   target: number;
   /** Deterministic size variation, as a fraction of `target`. */
   spread: number;
+  /** Optional angle placement within each slot; defaults to a half-slot jitter. */
+  phase?: number;
+  jitter?: number;
   turn: "facing" | "random";
   /** Radians of empty road kept either side of a stop on the same side. */
   stopClearance: number;
@@ -153,6 +166,26 @@ type LayerSpec = {
 };
 
 type TreeLayer = Exclude<CityLayer, "city">;
+
+const BUSH_SLOT_COUNT = 36;
+
+function bushRow(variant: number): RowSpec {
+  return {
+    offset: 6.4,
+    count: BUSH_SLOT_COUNT,
+    fit: "height",
+    target: 2.25,
+    spread: 0.16,
+    phase: 1.25,
+    jitter: 0,
+    turn: "random",
+    stopClearance: STOP_CLEAR_ANGLE,
+    sink: 0.65,
+    keep: (index) =>
+      Math.floor(index / (BUSH_SLOT_COUNT / 3)) === variant,
+    seed: 71 + variant,
+  };
+}
 
 const LAYERS: Record<TreeLayer, LayerSpec> = {
   trees: {
@@ -219,6 +252,21 @@ const LAYERS: Record<TreeLayer, LayerSpec> = {
       },
     ],
   },
+  "bush-1": {
+    url: CITY_MODELS.bushes[0],
+    pick: (scene) => [scene],
+    rows: [bushRow(0)],
+  },
+  "bush-2": {
+    url: CITY_MODELS.bushes[1],
+    pick: (scene) => [scene],
+    rows: [bushRow(1)],
+  },
+  "bush-3": {
+    url: CITY_MODELS.bushes[2],
+    pick: (scene) => [scene],
+    rows: [bushRow(2)],
+  },
 };
 
 type BuildingSource = {
@@ -247,7 +295,7 @@ const UP = new Vector3(0, 1, 0);
 const WHITE = new Color(1, 1, 1);
 const ROAD_LIFT = 0.02;
 const CITY_FRONT_OFFSET = 6.1;
-const BUILDING_SINK = 0.3;
+const BUILDING_SINK = 0.85;
 const ROW_ADVANCE = 4.5;
 const STOP_ZONE_DEPTH = 13;
 const MAX_CITY_LATITUDE = 1.46;
@@ -850,8 +898,10 @@ function buildRow(
     for (let index = 0; index < row.count; index += 1) {
       if (row.keep && !row.keep(index)) continue;
 
-      const angle =
-        CAMERA_START_ANGLE + ((index + 0.5 + random() * 0.5) / row.count) * TURN;
+      const angle = CAMERA_START_ANGLE +
+        ((index + (row.phase ?? 0.5) + random() * (row.jitter ?? 0.5)) /
+          row.count) *
+          TURN;
       if (isNearStopZone(angle, side, row.stopClearance)) continue;
 
       const pieceIndex =

@@ -23,8 +23,8 @@ export const MODELS = {
 export type ModelKey = keyof typeof MODELS;
 
 /**
- * World scenery files. They are not part of the intro gate: the road loads
- * them in the background and each layer appears when its file is cached.
+ * World scenery files, all included in the intro preload for the active road
+ * scene so scenery does not appear in pieces after the visitor starts moving.
  */
 export const CITY_MODELS = {
   trees: "/models/tree_low_poly_lowpoly.glb",
@@ -32,6 +32,11 @@ export const CITY_MODELS = {
   skyline: "/models/new_york_buildings.glb",
   oldTree: "/models/low_poly_big_old_tree_3d_model_free.glb",
   maple: "/models/maple_tree.glb",
+  bushes: [
+    "/models/bush.glb",
+    "/models/stylized_bush.glb",
+    "/models/stylized_bush_v1.glb",
+  ],
 } as const;
 
 /** Asphalt tile lifted from `low_road.glb`, used on the globe's road band. */

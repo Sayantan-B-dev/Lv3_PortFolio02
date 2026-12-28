@@ -291,6 +291,7 @@ async function runWorldPreload() {
     CITY_MODELS.building,
     CITY_MODELS.skyline,
     ...(!low ? [CITY_MODELS.oldTree, CITY_MODELS.maple] : []),
+    ...CITY_MODELS.bushes,
     MODELS.limcaCat,
     MODELS.catBox,
   ];

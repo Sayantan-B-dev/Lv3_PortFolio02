@@ -116,4 +116,13 @@ Black-and-white hand-cut paper-art portfolio: endless looping road around a glob
 - [*] Low tier devices skip the two heaviest tree models; tier selection now uses memory, CPU count, data saver and connection speed rather than treating every touch device as low tier.
 - [*] Automatic renderer quality now selects low, balanced or high based on hardware resources and software rendering.
 - [*] `npm.cmd run test`: all 35 tests passed; `npx.cmd tsc --noEmit` passed; `git diff --check` passed.
-- [ ] Commit this loading and quality pass as one header-only commit.
+- [*] Committed together as `06c81fc` with a header-only message.
+
+## 2026-12-28 | Production portrait and planted roadside bushes
+
+- [*] Switched the profile portrait to a statically imported asset so production builds emit and resolve its hashed URL.
+- [*] Added the three user-provided bush models in consecutive thirds of the loop, behind the trees near building fronts; all three are in the initial scene preload on every quality tier.
+- [*] Increased building sink into the globe and placed bushes at a 0.65 m ground sink.
+- [*] All 35 project tests and `npx.cmd tsc --noEmit` passed; `npm.cmd run build` completed with a static prerender. The portrait was emitted as `.next/static/media/me.09avaf3h15d4s.webp`.
+- [*] Rechecked tests, typecheck and `git diff --check` after the final placement adjustment.
+- [ ] Commit this feature and its three bush models together.

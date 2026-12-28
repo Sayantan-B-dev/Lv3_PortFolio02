@@ -2,8 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { CONTENT } from "@/content/config";
-
-const PROFILE_PHOTO = "/profile/me.webp";
+import profilePhoto from "../../public/profile/me.webp";
 
 /**
  * The profile picture. It replaces the old rotating 3D preview, so the card
@@ -24,9 +23,9 @@ export function ProfileAvatar({ delayMs = 0 }: { delayMs?: number }) {
 
   return (
     <img
-      src={PROFILE_PHOTO}
+      src={profilePhoto.src}
       alt={CONTENT.profile.name}
-      loading="lazy"
+      loading="eager"
       decoding="async"
       className="profile-avatar-image"
     />
