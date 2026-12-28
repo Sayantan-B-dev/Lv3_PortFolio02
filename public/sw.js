@@ -1,7 +1,7 @@
-/* Offline cache for the six-room portfolio.
+/* Offline cache for the interactive 3D portfolio.
    Bump CACHE when the caching strategy changes or when a cached model changes
    at the same URL; hashed Next chunks do not need a per-deploy bump. */
-const CACHE = "kg-pwa-v2";
+const CACHE = "kg-pwa-v3";
 
 const CORE = [
   "/manifest.webmanifest",
@@ -10,7 +10,6 @@ const CORE = [
   "/favicon.ico",
   "/android-chrome-192x192.png",
   "/android-chrome-512x512.png",
-  "/android-chrome-maskable-512x512.png",
   "/apple-touch-icon.png",
   "/favicon-32x32.png",
   "/favicon-16x16.png",

@@ -7,6 +7,17 @@ export const metadata: Metadata = {
   description: CONTENT.site.description,
   applicationName: CONTENT.site.shortName,
   icons: CONTENT.site.icons,
+  openGraph: {
+    type: "website",
+    siteName: CONTENT.site.name,
+    title: CONTENT.site.title,
+    description: CONTENT.site.description,
+  },
+  twitter: {
+    card: "summary",
+    title: CONTENT.site.title,
+    description: CONTENT.site.description,
+  },
   appleWebApp: {
     capable: true,
     title: CONTENT.site.shortName,

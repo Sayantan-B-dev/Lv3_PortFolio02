@@ -12,10 +12,10 @@ const SITE_ICONS: import("next").Metadata["icons"] = {
 
 const SITE = {
   name: "Sayantan Bharati Portfolio",
-  shortName: "SBP",
-  title: "Sayantan Bharati Portfolio - Full Stack Developer",
-  heading: "Sayantan Bharati Portfolio",
-  description: `The paper-art 3D portfolio of ${PROFILE.name}, ${PROFILE.role} (${PROFILE.stack}) based in ${PROFILE.location}.`,
+  shortName: "Sayantan3D",
+  title: `${PROFILE.name} | Interactive 3D Portfolio`,
+  heading: `${PROFILE.name} Interactive 3D Portfolio`,
+  description: `Explore the interactive 3D portfolio of ${PROFILE.name}, a ${PROFILE.role} working with ${PROFILE.stack} in ${PROFILE.location}.`,
   themeColor: "#181818",
   backgroundColor: "#dedbd2",
   manifestIcons: [
@@ -30,12 +30,6 @@ const SITE = {
       sizes: "512x512",
       type: "image/png",
       purpose: "any",
-    },
-    {
-      src: "/android-chrome-maskable-512x512.png",
-      sizes: "512x512",
-      type: "image/png",
-      purpose: "maskable",
     },
   ],
   icons: SITE_ICONS,
@@ -204,6 +198,7 @@ const UI = {
     playback: "Playback position",
     volume: "Volume",
     volumeAria: "Music volume",
+    sfxVolume: "Sound effects",
   },
   stats: {
     title: "Performance",

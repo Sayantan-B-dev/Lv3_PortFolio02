@@ -33,7 +33,9 @@ describe("installable PWA", () => {
     expect(data.display).toBe("standalone");
     expect(data.display_override).toContain("fullscreen");
     expect(data.orientation).toBe("landscape");
-    expect(data.icons?.some((icon) => icon.purpose === "maskable")).toBe(true);
+    expect(
+      data.icons?.some((icon) => icon.src === "/android-chrome-512x512.png"),
+    ).toBe(true);
   });
 
   it("ships an offline shell and a fetch-handling service worker", () => {
