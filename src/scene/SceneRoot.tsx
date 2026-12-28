@@ -241,7 +241,15 @@ export default function SceneRoot({ musicTracks }: SceneRootProps) {
   const assets = useWorldAssets(webglStatus === "ready" && !portrait);
   const assetsReady = assets.ready;
   const music = useMusic(musicTracks, assetsReady);
-  const { setWalkingActive, playDoor, playBook } = useSfx();
+  const {
+    setWalkingActive,
+    playDoor,
+    playStation,
+    playPick,
+    playPet,
+    playThrow,
+    playInteract,
+  } = useSfx();
   const { stamps, stamp } = useStamps();
 
   useEffect(() => {
@@ -266,6 +274,15 @@ export default function SceneRoot({ musicTracks }: SceneRootProps) {
   const panelOpen = optionsOpen || mapOpen || openStopId !== null;
   const paused = guideOpen || panelOpen || (!coarsePointer && !isLocked);
 
+  const handleCatAction = useCallback(
+    (action: CatAction) => {
+      if (action === "pick") playPick();
+      else if (action === "pet") playPet();
+      else playThrow();
+    },
+    [playPet, playPick, playThrow],
+  );
+
   const openMap = useCallback(() => {
     if (mapOpenRef.current || openStopRef.current) return;
     mapOpenRef.current = true;
@@ -284,14 +301,14 @@ export default function SceneRoot({ musicTracks }: SceneRootProps) {
   const openStop = useCallback(
     (id: RoomId) => {
       if (paused || id !== focusedStopId || openStopRef.current || mapOpenRef.current) return;
-      playBook();
+      playStation();
       stamp(id);
       openStopRef.current = id;
       setOpenStopId(id);
       setFocusedStopId(null);
       if (document.pointerLockElement) document.exitPointerLock();
     },
-    [focusedStopId, paused, playBook, stamp],
+    [focusedStopId, paused, playStation, stamp],
   );
 
   const closeStop = useCallback(() => {
@@ -432,13 +449,14 @@ export default function SceneRoot({ musicTracks }: SceneRootProps) {
   }, []);
 
   const handleOpenLink = useCallback((href: string) => {
+    playInteract();
     if (document.pointerLockElement) document.exitPointerLock();
     if (href.startsWith("mailto:")) {
       window.location.href = href;
       return;
     }
     window.open(href, "_blank", "noopener,noreferrer");
-  }, []);
+  }, [playInteract]);
 
   const handleCloseOptions = useCallback(() => {
     setOptionsOpen(false);
@@ -511,7 +529,12 @@ export default function SceneRoot({ musicTracks }: SceneRootProps) {
                   moveInputRef={moveInputRef}
                   lookInputRef={lookInputRef}
                 />
-                <RoadCats paused={paused} controls={catControls} prompt={catPrompt} />
+                <RoadCats
+                  paused={paused}
+                  controls={catControls}
+                  prompt={catPrompt}
+                  onAction={handleCatAction}
+                />
                 <RenderMetricsBridge />
               </Canvas>
               {quality !== "low" && <div ref={sprintBlur} className="sprint-blur" aria-hidden />}
@@ -616,9 +639,9 @@ export default function SceneRoot({ musicTracks }: SceneRootProps) {
               <div ref={catPrompt} className="glass-chip hud-focus-prompt cat-prompt" data-mode="">
                 {coarsePointer ? (
                   <>
-                    <button className="cat-pick" onClick={() => catControls.current?.("pick")}>Pick up cat</button>
-                    <button className="cat-held" onClick={() => catControls.current?.("pet")}>Pet</button>
-                    <button className="cat-held" onClick={() => catControls.current?.("throw")}>Toss</button>
+                    <button data-sfx="handled" className="cat-pick" onClick={() => catControls.current?.("pick")}>Pick up cat</button>
+                    <button data-sfx="handled" className="cat-held" onClick={() => catControls.current?.("pet")}>Pet</button>
+                    <button data-sfx="handled" className="cat-held" onClick={() => catControls.current?.("throw")}>Toss</button>
                   </>
                 ) : (
                   <>

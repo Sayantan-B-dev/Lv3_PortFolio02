@@ -361,18 +361,18 @@ describe("profile and media", () => {
     expect(ROOMS.playground.video).toBeUndefined();
   });
 
-  it("keeps the interaction sounds on disk", () => {
+  it("keeps the active sound effects on disk", () => {
     const publicDir = resolve(process.cwd(), "public");
 
     for (const file of [
-      "sfx/oiia-oiia-sound.mp3",
-      "sfx/pop_7e9Is8L.mp3",
-      "sfx/chikns-cute-yipee.mp3",
       "sfx/cs2-walking-sfx.mp3",
-      "sfx/nom-nom-nom_gPJiWn4.mp3",
       "sfx/fnaf-4-door-opening.mp3",
-      "sfx/book-opening.mp3",
-      "sfx/ta-da_yrvBrlS.mp3",
+      "sfx/scifi-appearing-sfx.mp3",
+      "sfx/pick-up.mp3",
+      "sfx/petting_sound.mp3",
+      "sfx/throw_sound.mp3",
+      "sfx/interact.mp3",
+      "sfx/clicksoundeffect.mp3",
     ]) {
       expect(existsSync(resolve(publicDir, file))).toBe(true);
     }

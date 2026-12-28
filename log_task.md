@@ -138,4 +138,12 @@ Black-and-white hand-cut paper-art portfolio: endless looping road around a glob
 
 - [*] Kept the portrait on its eager `/profile/me.webp` URL so Turbopack serves it from `public/` without decoding it during bundling.
 - [*] `npm.cmd run build` passed; all 35 project tests and `git diff --check` passed.
-- [ ] Commit the Vercel build fix.
+- [*] Committed as `05943f2` with a header-only message.
+
+## 2026-12-29 | Scene and interface sound effects
+
+- [*] Added pick-up, pet, throw, station, link-interaction and general control-click sounds; all effects including walking and travel are set to 80% volume.
+- [*] Cat sounds play only for successful actions. The station uses its sci-fi sound; links use `interact.mp3`; normal UI controls use `clicksoundeffect.mp3`.
+- [*] Added all eight active SFX to the initial loading progress and removed unused audio files.
+- [*] All 35 project tests, TypeScript and `git diff --check` passed.
+- [ ] Commit SFX wiring and cleanup.

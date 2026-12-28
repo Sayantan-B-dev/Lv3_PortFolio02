@@ -54,6 +54,7 @@ export function NoteCard({ note, onClose, onOpenLink }: NoteCardProps) {
           <div className="note-links">
             {note.links.map((link) => (
               <button
+                data-sfx="handled"
                 key={`${link.label}-${link.href}`}
                 type="button"
                 onClick={() => onOpenLink(link.href)}

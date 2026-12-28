@@ -13,6 +13,7 @@ import {
   type Object3D,
 } from "three";
 import { ROOM_ORDER, START_ROOM, type RoomId } from "@/content/rooms";
+import { SFX } from "@/content/sounds";
 import {
   CITY_MODELS,
   MODELS,
@@ -295,7 +296,8 @@ async function runWorldPreload() {
     MODELS.limcaCat,
     MODELS.catBox,
   ];
-  const total = models.length + 2;
+  const sounds = Object.entries(SFX);
+  const total = models.length + sounds.length + 2;
   let completed = 0;
 
   publishWorld({
@@ -330,6 +332,18 @@ async function runWorldPreload() {
     await ensureWorldModel(url);
     const name = url.split("/").pop()?.replace(/[-_]/g, " ") ?? "Scene model";
     step(name.replace(/\.glb$/i, ""));
+  }
+
+  for (const [name, url] of sounds) {
+    try {
+      const response = await fetch(url);
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      await response.arrayBuffer();
+    } catch (error) {
+      failedCount += 1;
+      console.warn(`Could not preload ${url}`, error);
+    }
+    step(`${name} sound`);
   }
 
   publishWorld({

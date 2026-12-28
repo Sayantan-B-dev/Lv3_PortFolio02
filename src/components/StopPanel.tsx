@@ -115,7 +115,7 @@ function Poster({
   }
 
   return (
-    <button type="button" onClick={() => onOpenLink(href)} className="poster-button">
+    <button data-sfx="handled" type="button" onClick={() => onOpenLink(href)} className="poster-button">
       {body}
     </button>
   );
@@ -136,6 +136,7 @@ function Note({
         <div className="stop-note-links">
           {note.links.map((link) => (
             <button
+              data-sfx="handled"
               key={`${note.id}-${link.href}`}
               type="button"
               onClick={() => onOpenLink(link.href)}
@@ -251,6 +252,7 @@ export function StopPanel({
               {strings.walkOn}
             </button>
             <button
+              data-sfx="handled"
               type="button"
               onClick={() => onTravel(next.id)}
               className="stop-button stop-button-primary"

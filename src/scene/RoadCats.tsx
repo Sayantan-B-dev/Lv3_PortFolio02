@@ -108,10 +108,11 @@ function createCats(count: number): CatState[] {
 export type CatAction = "pick" | "pet" | "throw";
 export type CatControls = { current: ((action: CatAction) => boolean) | null };
 
-export function RoadCats({ paused, controls, prompt }: {
+export function RoadCats({ paused, controls, prompt, onAction }: {
   paused: boolean;
   controls: CatControls;
   prompt: { current: HTMLDivElement | null };
+  onAction: (action: CatAction) => void;
 }) {
   const hands = useRef<Group>(null);
   const right = useRef<Group>(null);
@@ -127,14 +128,21 @@ export function RoadCats({ paused, controls, prompt }: {
         if (action !== "pick" || interaction.near < 0 || interaction.flying >= 0) return false;
         interaction.held = interaction.near;
         interaction.pet = 0;
+        onAction("pick");
         return true;
       }
-      if (action === "pet" && interaction.pet <= 0) interaction.pet = PET_DURATION;
-      if (action === "throw") interaction.flight = -1;
+      if (action === "pet" && interaction.pet <= 0) {
+        interaction.pet = PET_DURATION;
+        onAction("pet");
+      }
+      if (action === "throw") {
+        interaction.flight = -1;
+        onAction("throw");
+      }
       return true;
     };
     return () => { controls.current = null; };
-  }, [controls, interaction, paused]);
+  }, [controls, interaction, onAction, paused]);
   const camera = useThree((state) => state.camera);
   const cats = useRef<CatState[]>([]);
   const shadows = useRef<InstancedMesh>(null);

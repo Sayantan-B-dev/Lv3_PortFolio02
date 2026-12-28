@@ -1,68 +1,74 @@
 "use client";
 
 import { useCallback, useEffect, useRef } from "react";
+import { SFX } from "@/content/sounds";
 
-const WALK_URL = "/sfx/cs2-walking-sfx.mp3";
-const DOOR_URL = "/sfx/fnaf-4-door-opening.mp3";
-const BOOK_URL = "/sfx/book-opening.mp3";
+type SoundName = keyof typeof SFX;
 
-function replay(audio: HTMLAudioElement | null) {
+const SFX_VOLUME = 0.8;
+
+function replay(audio: HTMLAudioElement | undefined) {
   if (!audio) return;
   audio.currentTime = 0;
   void audio.play().catch(() => {});
 }
 
 export function useSfx() {
-  const walkRef = useRef<HTMLAudioElement | null>(null);
-  const doorRef = useRef<HTMLAudioElement | null>(null);
-  const bookRef = useRef<HTMLAudioElement | null>(null);
+  const sounds = useRef<Partial<Record<SoundName, HTMLAudioElement>>>({});
   const walkingActive = useRef(false);
+  const play = useCallback((name: SoundName) => replay(sounds.current[name]), []);
 
   useEffect(() => {
-    const walk = new Audio(WALK_URL);
-    walk.preload = "auto";
-    walk.loop = true;
-    walk.volume = 0.55;
+    const created = Object.fromEntries(
+      Object.entries(SFX).map(([name, url]) => {
+        const audio = new Audio(url);
+        audio.preload = "auto";
+        audio.volume = SFX_VOLUME;
+        audio.loop = name === "walk";
+        return [name, audio];
+      }),
+    ) as Record<SoundName, HTMLAudioElement>;
+    sounds.current = created;
 
-    const door = new Audio(DOOR_URL);
-    door.preload = "auto";
-    door.volume = 0.54;
+    if (walkingActive.current) void created.walk.play().catch(() => {});
 
-    const book = new Audio(BOOK_URL);
-    book.preload = "auto";
-    book.volume = 0.7;
-
-    walkRef.current = walk;
-    doorRef.current = door;
-    bookRef.current = book;
-    if (walkingActive.current) void walk.play().catch(() => {});
+    const handleClick = (event: MouseEvent) => {
+      const target = event.target;
+      if (!(target instanceof Element)) return;
+      const control = target.closest<HTMLElement>(
+        "button, a, [role='button'], input[type='button'], input[type='submit'], summary",
+      );
+      if (!control || control.dataset.sfx === "handled") return;
+      play(control.matches("a") || control.dataset.sfx === "interact" ? "interact" : "click");
+    };
+    document.addEventListener("click", handleClick, true);
 
     return () => {
-      walk.pause();
-      door.pause();
-      book.pause();
-      walkRef.current = null;
-      doorRef.current = null;
-      bookRef.current = null;
+      document.removeEventListener("click", handleClick, true);
+      for (const audio of Object.values(created)) audio.pause();
+      sounds.current = {};
     };
-  }, []);
+  }, [play]);
 
-  const setWalkingActive = useCallback((active: boolean) => {
-    if (walkingActive.current === active) return;
+  const setWalkingActive = useCallback(
+    (active: boolean) => {
+      if (walkingActive.current === active) return;
+      walkingActive.current = active;
+      const walk = sounds.current.walk;
+      if (!walk) return;
+      if (active) void walk.play().catch(() => {});
+      else walk.pause();
+    },
+    [],
+  );
 
-    walkingActive.current = active;
-    const audio = walkRef.current;
-    if (!audio) return;
-
-    if (active) {
-      void audio.play().catch(() => {});
-    } else {
-      audio.pause();
-    }
-  }, []);
-
-  const playDoor = useCallback(() => replay(doorRef.current), []);
-  const playBook = useCallback(() => replay(bookRef.current), []);
-
-  return { setWalkingActive, playDoor, playBook };
+  return {
+    setWalkingActive,
+    playDoor: useCallback(() => play("door"), [play]),
+    playStation: useCallback(() => play("station"), [play]),
+    playPick: useCallback(() => play("pick"), [play]),
+    playPet: useCallback(() => play("pet"), [play]),
+    playThrow: useCallback(() => play("throw"), [play]),
+    playInteract: useCallback(() => play("interact"), [play]),
+  };
 }
