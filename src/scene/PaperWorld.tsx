@@ -36,7 +36,8 @@ import {
 import type { RoomId } from "@/content/rooms";
 import { MODELS, ROAD_TEXTURE_URL, type SpaceId } from "@/content/models";
 import { ensureWorldImage, ensureWorldModel, getImageTexture, getPreparedModel } from "./assets";
-import { CityLife } from "./CityLife";
+import { Roadside } from "./Roadside";
+import { StopSculpture } from "./StopSculpture";
 import { PaperProps } from "./PaperProps";
 import { RoadCats } from "./RoadCats";
 import {
@@ -44,9 +45,7 @@ import {
   softDisc,
   cloudTexture,
   globeTexture,
-  introTexture,
-  paperTexture,
-  posterTexture,
+  routePaint,
   roadTexture,
   signTexture,
 } from "./paperTextures";
@@ -123,14 +122,18 @@ function Globe({ lowQuality }: { lowQuality: boolean }) {
       ),
     [],
   );
+  const arrows = useMemo(() => buildBand(
+    ROAD_LATITUDE, ROAD_HALF_LAT, GLOBE_RADIUS + ROAD_LIFT + 0.012,
+    Math.round(LOOP_LENGTH / 8),
+  ), []);
   const edgeNorth = useMemo(
-    () =>
-      buildBand(
-        ROAD_LATITUDE + ROAD_HALF_LAT,
-        0.006,
-        GLOBE_RADIUS + ROAD_LIFT + 0.008,
-        ROAD_UV_REPEAT,
-      ),
+    () => buildBand(ROAD_LATITUDE + ROAD_HALF_LAT, 0.006,
+      GLOBE_RADIUS + ROAD_LIFT + 0.008, ROAD_UV_REPEAT),
+    [],
+  );
+  const edgeSouth = useMemo(
+    () => buildBand(ROAD_LATITUDE - ROAD_HALF_LAT, 0.006,
+      GLOBE_RADIUS + ROAD_LIFT + 0.008, ROAD_UV_REPEAT),
     [],
   );
   const pavementHalf = 1.2 / GLOBE_RADIUS;
@@ -154,16 +157,6 @@ function Globe({ lowQuality }: { lowQuality: boolean }) {
         1,
       ),
     [pavementHalf, pavementOffset],
-  );
-  const edgeSouth = useMemo(
-    () =>
-      buildBand(
-        ROAD_LATITUDE - ROAD_HALF_LAT,
-        0.006,
-        GLOBE_RADIUS + ROAD_LIFT + 0.008,
-        ROAD_UV_REPEAT,
-      ),
-    [],
   );
   const globeMaterial = useMemo(() => {
     const map = globeTexture();
@@ -208,14 +201,14 @@ function Globe({ lowQuality }: { lowQuality: boolean }) {
   }, []);
 
   const edgeMaterial = useMemo(
-    () => new MeshBasicMaterial({ color: "#191919", side: DoubleSide }),
+    () => new MeshBasicMaterial({ color: "#e6c58c", side: DoubleSide }),
     [],
   );
 
   const pavementMaterial = useMemo(
     () =>
       new MeshStandardMaterial({
-        color: "#b9b3a6",
+        color: "#aaa287",
         roughness: 1,
         metalness: 0,
         side: DoubleSide,
@@ -227,6 +220,7 @@ function Globe({ lowQuality }: { lowQuality: boolean }) {
     () => () => {
       sphere.dispose();
       road.dispose();
+      arrows.dispose();
       edgeNorth.dispose();
       edgeSouth.dispose();
       pavementNorth.dispose();
@@ -237,6 +231,7 @@ function Globe({ lowQuality }: { lowQuality: boolean }) {
       pavementMaterial.dispose();
     },
     [
+      arrows,
       edgeMaterial,
       edgeNorth,
       edgeSouth,
@@ -256,6 +251,10 @@ function Globe({ lowQuality }: { lowQuality: boolean }) {
       <mesh geometry={pavementNorth} material={pavementMaterial} />
       <mesh geometry={pavementSouth} material={pavementMaterial} />
       <mesh geometry={road} material={roadMaterial} />
+      <mesh geometry={arrows}>
+        <meshBasicMaterial map={routePaint()} transparent opacity={0.92}
+          depthWrite={false} side={DoubleSide} />
+      </mesh>
       <mesh geometry={edgeNorth} material={edgeMaterial} />
       <mesh geometry={edgeSouth} material={edgeMaterial} />
     </group>
@@ -291,24 +290,10 @@ function PaperStop({
     return { position, quaternion, anchor };
   }, [stop]);
 
-  const frames = stop.room.frames.slice(0, 3);
-  const spread = frames.length > 1 ? 1.9 : 0;
   const signMap = useMemo(
-    () => signTexture(stop.number, stop.room.title, stop.room.eyebrow),
-    [stop.number, stop.room.eyebrow, stop.room.title],
+    () => signTexture(stop.number, stop.room.title, stop.room.intro),
+    [stop],
   );
-  const introMap = useMemo(
-    () => introTexture(stop.room.intro),
-    [stop.room.intro],
-  );
-  const posterMaps = useMemo(
-    () =>
-      frames.map((frame, index) =>
-        posterTexture(frame.caption, frame.subcaption ?? frame.caption, index),
-      ),
-    [frames],
-  );
-  const paper = useMemo(() => paperTexture(), []);
 
   useFrame((_, delta) => {
     const sign = signRef.current;
@@ -338,54 +323,22 @@ function PaperStop({
   return (
     <>
       <group position={pose.position} quaternion={pose.quaternion}>
-        <mesh position={[0, 0.12, 0]}>
-          <cylinderGeometry args={[3.15, 3.35, 0.24, 32]} />
-          <meshStandardMaterial map={paper} color="#f4f1ea" roughness={1} />
+        <mesh position={[0, 0.05, 0]}>
+          <cylinderGeometry args={[2.85, 3.25, 0.65, 40]} />
+          <meshStandardMaterial color="#787361" />
         </mesh>
-
-        <mesh position={[0, 0.02, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-          <ringGeometry args={[3.35, 3.55, 48]} />
-          <meshBasicMaterial color="#191919" side={DoubleSide} />
+        <mesh position={[0, 0.38, 0]}>
+          <cylinderGeometry args={[2.83, 2.9, 0.12, 40]} />
+          <meshStandardMaterial color={focused || hovered ? "#ffd47a" : "#d5c5a4"} />
         </mesh>
-
-        <mesh position={[0, 2.7, -0.92]}>
-          <boxGeometry args={[6.5, 4.9, 0.12]} />
-          <meshBasicMaterial color="#191919" />
+        <mesh position={[0, 0.45, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+          <planeGeometry args={[4.5, 3.3]} />
+          <meshBasicMaterial map={softDisc()} color="#302619" transparent
+            opacity={0.55} depthWrite={false} />
         </mesh>
-        <mesh position={[0, 2.7, -0.82]}>
-          <boxGeometry args={[6.2, 4.6, 0.14]} />
-          <meshStandardMaterial map={paper} color="#ebe7de" roughness={1} />
-        </mesh>
-
-        {frames.map((frame, index) => (
-          <group
-            key={frame.id}
-            position={[
-              (index - (frames.length - 1) / 2) * spread,
-              2.55,
-              0.18,
-            ]}
-          >
-            <mesh position={[0, 0, -0.04]}>
-              <boxGeometry args={[1.68, 2.3, 0.1]} />
-              <meshBasicMaterial color="#191919" />
-            </mesh>
-            <mesh position={[0, 0, 0.03]}>
-              <planeGeometry args={[1.5, 2.1]} />
-              <meshBasicMaterial map={posterMaps[index]} toneMapped={false} />
-            </mesh>
-          </group>
-        ))}
-
-        <mesh position={[0, 0.86, 0.34]}>
-          <planeGeometry args={[5.4, 0.68]} />
-          <meshBasicMaterial map={introMap} toneMapped={false} />
-        </mesh>
-
-        <mesh position={[0, 3.1, -0.6]}>
-          <cylinderGeometry args={[0.055, 0.055, 6.2, 8]} />
-          <meshBasicMaterial color="#191919" />
-        </mesh>
+        <group position={[0, 0.44, 0]}>
+          <StopSculpture id={stop.id} />
+        </group>
 
         <mesh
           position={[0, 2.3, 0.3]}
@@ -420,17 +373,9 @@ function PaperStop({
         }}
         onPointerOut={() => setHovered(false)}
       >
-        <mesh position={[0, 0, -0.06]} userData={{ stopId: stop.id }}>
-          <planeGeometry args={[5.42, 2.82]} />
-          <meshBasicMaterial color="#191919" />
-        </mesh>
-        <mesh position={[0, 0, 0.02]} userData={{ stopId: stop.id }}>
-          <planeGeometry args={[5.2, 2.6]} />
-          <meshBasicMaterial map={signMap} toneMapped={false} />
-        </mesh>
         <mesh userData={{ stopId: stop.id }}>
-          <planeGeometry args={[5.6, 3]} />
-          <meshBasicMaterial transparent opacity={0} depthWrite={false} />
+          <planeGeometry args={[4.8, 1.5]} />
+          <meshBasicMaterial map={signMap} transparent depthWrite={false} toneMapped={false} />
         </mesh>
       </group>
     </>
@@ -722,12 +667,12 @@ export function PaperWorld({
   return (
     <>
       <color attach="background" args={["#8fc3e8"]} />
-      <fogExp2 attach="fog" args={["#c4d3df", 0.021]} />
-      <hemisphereLight args={["#cfe9ff", "#5b8c4a", 1.05]} />
+      <fogExp2 attach="fog" args={["#e5d8b9", 0.026]} />
+      <hemisphereLight args={["#cfe9ff", "#879d63", 1.05]} />
       <ambientLight color="#fff3dc" intensity={0.28} />
       <directionalLight
         position={[78, 58, -42]}
-        color="#fff1c9"
+        color="#ffe2ac"
         intensity={2.1}
       />
       <directionalLight
@@ -739,8 +684,8 @@ export function PaperWorld({
       <Sky sky={sky} />
       <Globe lowQuality={lowQuality} />
       {!lowQuality && <Dust paused={paused} />}
+      <Roadside />
       <PaperProps />
-      <CityLife paused={paused} />
       <RoadCats />
       <Sun />
       <Clouds paused={paused} />

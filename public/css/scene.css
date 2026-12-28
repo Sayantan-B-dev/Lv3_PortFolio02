@@ -512,3 +512,13 @@
     0 2px 0 rgba(24, 24, 24, 0.18);
   opacity: 0.88;
 }
+
+@media (prefers-reduced-motion: no-preference) {
+  .sprint-blur.active {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    backdrop-filter: blur(3px);
+    mask-image: linear-gradient(to right, black, transparent 18%, transparent 82%, black);
+  }
+}

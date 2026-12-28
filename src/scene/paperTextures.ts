@@ -6,9 +6,7 @@ import {
   type Texture,
 } from "three";
 
-const INK = "#181818";
 const PAPER = "#f2efe7";
-const PAPER_DARK = "#e5e1d8";
 const FONT = '"Montenegrin Gothic One", serif';
 
 const cache = new Map<string, Texture>();
@@ -111,7 +109,7 @@ export function paperTexture() {
   return texture;
 }
 
-/** The planet: one plain blue tone with paper grain. */
+/** Soft grass under the road and trees. */
 export function globeTexture() {
   const cached = cache.get("globe");
   if (cached) return cached;
@@ -119,7 +117,14 @@ export function globeTexture() {
   const width = 512;
   const height = 256;
   const { canvas, context } = createCanvas(width, height);
-  paperFill(context, width, height, "#3b82b8", 23);
+  paperFill(context, width, height, "#738c54", 23);
+  const random = seeded(55);
+  for (let i = 0; i < 600; i++) {
+    context.fillStyle = i % 2 ? "#b8ca7520" : "#23463318";
+    context.beginPath();
+    context.ellipse(random() * width, random() * height, 3 + random() * 12, 3, 0.4, 0, Math.PI * 2);
+    context.fill();
+  }
 
   const texture = finish(canvas, true);
   cache.set("globe", texture);
@@ -213,186 +218,51 @@ export function facadeTexture(variant: number) {
   return texture;
 }
 
-/**
- * A monochrome paper poster. Real media can replace it later through the frame
- * image path; the canvas version keeps every stop complete until then.
- */
-export function posterTexture(
-  caption: string,
-  subcaption: string,
-  index: number,
-) {
-  const key = `poster:${index}:${caption}:${subcaption}`;
-  const cached = cache.get(key);
+export function routePaint() {
+  const cached = cache.get("route");
   if (cached) return cached;
-
-  const width = 512;
-  const height = 720;
-  const { canvas, context } = createCanvas(width, height);
-  paperFill(context, width, height, "#f4f1ea", 61 + index * 17);
-
-  const accents = ["#e05a47", "#3d7ea6", "#4f9d5f", "#e0a13d", "#7a5ca8"];
-  const accent = accents[index % accents.length];
-
-  context.strokeStyle = accent;
-  context.lineWidth = 12;
-  context.strokeRect(6, 6, width - 12, height - 12);
-
-  const variant = index % 4;
-
-  if (variant === 0) {
-    context.fillStyle = INK;
+  const { canvas, context } = createCanvas(512, 512);
+  context.strokeStyle = "#fff2ce";
+  context.lineJoin = "round";
+  context.lineCap = "round";
+  context.lineWidth = 13;
+  for (const y of [210, 255]) {
     context.beginPath();
-    context.arc(360, 190, 108, 0, Math.PI * 2);
-    context.fill();
-    context.fillStyle = "#f4f1ea";
-    context.beginPath();
-    context.arc(360, 190, 64, 0, Math.PI * 2);
-    context.fill();
-  } else if (variant === 1) {
-    context.strokeStyle = INK;
-    context.lineWidth = 26;
-    context.beginPath();
-    context.arc(256, 210, 120, Math.PI * 0.1, Math.PI * 1.25);
+    context.moveTo(203, y);
+    context.lineTo(256, y - 42);
+    context.lineTo(309, y);
     context.stroke();
-    context.fillStyle = INK;
-    context.fillRect(80, 300, 352, 22);
-  } else if (variant === 2) {
-    context.fillStyle = INK;
-    for (let bar = 0; bar < 7; bar += 1) {
-      context.save();
-      context.translate(256, 210);
-      context.rotate(-0.5);
-      context.fillRect(-190 + bar * 58, -150, 24, 300);
-      context.restore();
-    }
-  } else {
-    context.fillStyle = INK;
-    context.beginPath();
-    context.moveTo(256, 70);
-    context.lineTo(400, 330);
-    context.lineTo(112, 330);
-    context.closePath();
-    context.fill();
-    context.fillStyle = "#f4f1ea";
-    context.beginPath();
-    context.arc(256, 236, 54, 0, Math.PI * 2);
-    context.fill();
   }
-
-  context.fillStyle = accent;
-  context.font = `700 40px ${FONT}`;
-  context.textAlign = "left";
-  context.textBaseline = "top";
-  context.fillText(String(index + 1).padStart(2, "0"), 40, 40);
-
-  context.font = `700 52px ${FONT}`;
-  const lines = wrapLines(context, caption, width - 88);
-  lines.slice(0, 3).forEach((line, lineIndex) => {
-    context.fillText(line, 44, 420 + lineIndex * 58);
-  });
-
-  context.font = `400 26px ${FONT}`;
-  context.fillStyle = "rgba(24, 24, 24, 0.72)";
-  const subLines = wrapLines(context, subcaption, width - 88);
-  subLines.slice(0, 2).forEach((line, lineIndex) => {
-    context.fillText(line, 44, 610 + lineIndex * 32);
-  });
-
-  context.fillStyle = INK;
-  context.fillRect(44, 682, width - 88, 4);
-
-  const texture = finish(canvas);
-  cache.set(key, texture);
+  const texture = finish(canvas, true);
+  cache.set("route", texture);
   return texture;
 }
 
-/** The big paper sign above a stop. */
-export function signTexture(number: number, title: string, eyebrow: string) {
-  const key = `sign:${number}:${title}:${eyebrow}`;
+export function signTexture(number: number, title: string, intro: string) {
+  const key = `sign:${number}:${title}:${intro}`;
   const cached = cache.get(key);
   if (cached) return cached;
-
-  const width = 1024;
-  const height = 512;
-  const { canvas, context } = createCanvas(width, height);
-  paperFill(context, width, height, "#f4f1ea", 131 + number * 7);
-
-  const accents = [
-    "#e05a47",
-    "#3d7ea6",
-    "#4f9d5f",
-    "#e0a13d",
-    "#7a5ca8",
-    "#2f9d94",
-    "#d95f76",
-  ];
-  const accent = accents[(number - 1) % accents.length];
-
-  context.strokeStyle = accent;
-  context.lineWidth = 16;
-  context.strokeRect(8, 8, width - 16, height - 16);
-
-  context.fillStyle = accent;
-  context.fillRect(28, 28, 236, height - 56);
-
-  context.fillStyle = "#f4f1ea";
-  context.font = `700 176px ${FONT}`;
+  const { canvas, context } = createCanvas(1024, 320);
+  context.fillStyle = "#183c39";
+  context.beginPath();
+  context.roundRect(2, 2, 1020, 316, 78);
+  context.fill();
   context.textAlign = "center";
   context.textBaseline = "middle";
-  context.fillText(String(number).padStart(2, "0"), 146, height / 2 + 8);
-
-  context.textAlign = "left";
-  context.fillStyle = "rgba(24, 24, 24, 0.68)";
-  context.font = `700 26px ${FONT}`;
-  context.fillText(eyebrow.toUpperCase(), 308, 128);
-
-  context.fillStyle = INK;
-  context.font = `700 68px ${FONT}`;
-  const lines = wrapLines(context, title, width - 360);
-  lines.slice(0, 2).forEach((line, lineIndex) => {
-    context.fillText(line, 308, 222 + lineIndex * 76);
-  });
-
-  context.fillStyle = INK;
-  context.fillRect(308, 410, width - 360, 10);
-
-  const texture = finish(canvas);
-  cache.set(key, texture);
-  return texture;
-}
-
-/** Small paper strip used under the sign for the one-line intro. */
-export function introTexture(text: string) {
-  const key = `intro:${text}`;
-  const cached = cache.get(key);
-  if (cached) return cached;
-
-  const width = 1024;
-  const height = 192;
-  const { canvas, context } = createCanvas(width, height);
-  paperFill(context, width, height, PAPER_DARK, 211);
-
-  context.strokeStyle = "rgba(24, 24, 24, 0.55)";
-  context.lineWidth = 4;
-  context.strokeRect(4, 4, width - 8, height - 8);
-
-  context.fillStyle = INK;
-  context.font = `400 34px ${FONT}`;
-  context.textAlign = "center";
-  context.textBaseline = "middle";
-
-  const lines = wrapLines(context, text, width - 80).slice(0, 2);
+  context.fillStyle = "#ffdf99";
+  context.font = `700 76px ${FONT}`;
+  context.fillText(`${number}  ·  ${title}`, 512, 93, 900);
+  context.fillStyle = "#fff8e6";
+  context.font = `400 43px ${FONT}`;
+  const lines = wrapLines(context, intro, 900);
   lines.forEach((line, index) => {
-    context.fillText(line, width / 2, height / 2 + (index - 0.5) * 42);
+    context.fillText(line, 512, 211 + (index - (lines.length - 1) / 2) * 52, 900);
   });
-
   const texture = finish(canvas);
   cache.set(key, texture);
   return texture;
 }
 
-/** Soft billboard cloud, built from overlapping radial puffs. */
 export function softDisc() {
   const cached = cache.get("disc");
   if (cached) return cached;

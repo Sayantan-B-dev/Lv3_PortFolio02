@@ -82,6 +82,7 @@ function clamp(value: number, min: number, max: number) {
 
 type RoadControlsProps = {
   travelledRef: { current: number };
+  sprintBlur: { current: HTMLDivElement | null };
   onEnter: (id: RoomId) => void;
   onFocusChange: (id: RoomId | null) => void;
   onStopChange: (id: RoomId) => void;
@@ -107,6 +108,7 @@ type RoadControlsProps = {
 
 export function RoadControls({
   travelledRef,
+  sprintBlur,
   onEnter,
   onFocusChange,
   onStopChange,
@@ -483,6 +485,13 @@ export function RoadControls({
     if (walkingNow) bobPhaseRef.current += distanceStep * BOB_STRIDE;
     landingDipRef.current = MathUtils.damp(landingDipRef.current, 0, 10, step);
 
+    const blur = sprintBlur.current;
+    if (blur) {
+      const active = !reduceMotion && walkingNow && sprint > 1;
+      if (blur.classList.contains("active") !== active) {
+        blur.classList.toggle("active", active);
+      }
+    }
     const bobWeight = bobWeightRef.current;
     const bobLift =
       Math.abs(Math.sin(bobPhaseRef.current)) * BOB_LIFT * bobWeight -

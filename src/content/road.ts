@@ -155,7 +155,7 @@ export function stopSurface(stop: RoadStop): Vec3 {
 }
 
 /** Centre of the billboard sign that floats above a diorama. */
-export function stopSignAnchor(stop: RoadStop, height = 6.4): Vec3 {
+export function stopSignAnchor(stop: RoadStop, height = 4.85): Vec3 {
   return surfacePoint(stop.angle, stopLatitude(stop), GLOBE_RADIUS + height);
 }
 

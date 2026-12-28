@@ -88,3 +88,7 @@ Black-and-white hand-cut paper-art portfolio: endless looping road around a glob
 ## 2026-12-28 Atmosphere
 - Added haze, sun glow, instanced contact shadows and lane-based wheel rotation. Low quality skips dust and asphalt detail.
 - TypeScript and preview HTTP 200 passed. 32 tests passed, three legacy room asset tests failed on missing models. Browser unavailable for visual and FPS checks.
+
+## 2026-12-28 Road and checkpoints
+- Replaced traffic and generic boards with planted verges, seven sculptures, compact labels and forward chevrons. Sprint blur skips Low and reduced motion.
+- TypeScript and HTTP 200 passed. 32 tests passed, three legacy model checks failed. Browser preview unavailable.

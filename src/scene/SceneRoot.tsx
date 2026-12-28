@@ -214,6 +214,7 @@ export default function SceneRoot({ musicTracks }: SceneRootProps) {
   const [route, setRoute] = useState<RouteAhead | null>(null);
 
   const travelledRef = useRef(0);
+  const sprintBlur = useRef<HTMLDivElement>(null);
   const mapOpenRef = useRef(false);
   const openStopRef = useRef<RoomId | null>(null);
   const cameraLookRef = useRef<CameraLook>({ yaw: 0, pitch: 0 });
@@ -503,6 +504,7 @@ export default function SceneRoot({ musicTracks }: SceneRootProps) {
                   sky={sky}
                 />
                 <RoadControls
+                  sprintBlur={sprintBlur}
                   travelledRef={travelledRef}
                   onEnter={openStop}
                   onFocusChange={setFocusedStopId}
@@ -523,6 +525,7 @@ export default function SceneRoot({ musicTracks }: SceneRootProps) {
                 />
                 <RenderMetricsBridge />
               </Canvas>
+              {quality !== "low" && <div ref={sprintBlur} className="sprint-blur" aria-hidden />}
             </ErrorBoundary>
           ) : (
             <LoadingWorld stop={stop} />
