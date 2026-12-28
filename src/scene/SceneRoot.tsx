@@ -24,8 +24,8 @@ import { RenderMetricsBridge, StatsMonitor } from "@/components/StatsMonitor";
 import { TouchJoystick } from "@/components/TouchJoystick";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { useWorldAssets } from "@/scene/useAssets";
-import { useMusic } from "@/scene/useMusic";
-import { useSfx } from "@/scene/useSfx";
+import { DEFAULT_MUSIC_VOLUME, useMusic } from "@/scene/useMusic";
+import { DEFAULT_SFX_VOLUME, useSfx } from "@/scene/useSfx";
 import { useStamps } from "@/scene/useStamps";
 import { RoadCats, type CatAction } from "./RoadCats";
 import { PaperWorld } from "./PaperWorld";
@@ -243,12 +243,15 @@ export default function SceneRoot({ musicTracks }: SceneRootProps) {
   const music = useMusic(musicTracks, assetsReady);
   const {
     setWalkingActive,
+    setAlarmActive,
     playDoor,
     playStation,
     playPick,
     playPet,
     playThrow,
     playInteract,
+    volume: sfxVolume,
+    setVolume: setSfxVolume,
   } = useSfx();
   const { stamps, stamp } = useStamps();
 
@@ -273,6 +276,10 @@ export default function SceneRoot({ musicTracks }: SceneRootProps) {
   const coarsePointer = isCoarsePointer();
   const panelOpen = optionsOpen || mapOpen || openStopId !== null;
   const paused = guideOpen || panelOpen || (!coarsePointer && !isLocked);
+
+  useEffect(() => {
+    setAlarmActive(Boolean(focusedStopId && !paused));
+  }, [focusedStopId, paused, setAlarmActive]);
 
   const handleCatAction = useCallback(
     (action: CatAction) => {
@@ -820,6 +827,7 @@ export default function SceneRoot({ musicTracks }: SceneRootProps) {
               musicPlaying={music.playing}
               musicMuted={music.muted}
               musicVolume={music.volume}
+              sfxVolume={sfxVolume}
               musicCurrentTime={music.currentTime}
               musicDuration={music.duration}
               onMusicPrevious={music.previous}
@@ -827,6 +835,7 @@ export default function SceneRoot({ musicTracks }: SceneRootProps) {
               onMusicNext={music.next}
               onMusicToggleMute={music.toggleMute}
               onMusicVolumeChange={music.setVolume}
+              onSfxVolumeChange={setSfxVolume}
               onMusicSeek={music.seek}
               onSensitivityChange={setSensitivity}
               onMoveSpeedChange={setMoveSpeed}
@@ -838,6 +847,8 @@ export default function SceneRoot({ musicTracks }: SceneRootProps) {
                 setSensitivity(defaultSensitivity());
                 setMoveSpeed(defaultMoveSpeed());
                 setFov(DEFAULT_FOV);
+                music.setVolume(DEFAULT_MUSIC_VOLUME);
+                setSfxVolume(DEFAULT_SFX_VOLUME);
                 setQualityOverride(null);
                 setNight(false);
               }}

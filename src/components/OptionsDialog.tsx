@@ -23,6 +23,7 @@ type OptionsDialogProps = {
   musicPlaying: boolean;
   musicMuted: boolean;
   musicVolume: number;
+  sfxVolume: number;
   musicCurrentTime: number;
   musicDuration: number;
   onMusicPrevious: () => void;
@@ -30,6 +31,7 @@ type OptionsDialogProps = {
   onMusicNext: () => void;
   onMusicToggleMute: () => void;
   onMusicVolumeChange: (value: number) => void;
+  onSfxVolumeChange: (value: number) => void;
   onMusicSeek: (value: number) => void;
   onSensitivityChange: (value: number) => void;
   onMoveSpeedChange: (value: number) => void;
@@ -106,6 +108,7 @@ export function OptionsDialog({
   musicPlaying,
   musicMuted,
   musicVolume,
+  sfxVolume,
   musicCurrentTime,
   musicDuration,
   onMusicPrevious,
@@ -113,6 +116,7 @@ export function OptionsDialog({
   onMusicNext,
   onMusicToggleMute,
   onMusicVolumeChange,
+  onSfxVolumeChange,
   onMusicSeek,
   onSensitivityChange,
   onMoveSpeedChange,
@@ -339,6 +343,17 @@ export function OptionsDialog({
             onVolumeChange={onMusicVolumeChange}
             onSeek={onMusicSeek}
           />
+          <div className="music-sfx-volume">
+            <SliderRow
+              label={CONTENT.ui.music.sfxVolume}
+              value={sfxVolume}
+              display={`${Math.round(sfxVolume * 100)}%`}
+              min={0}
+              max={1}
+              step={0.01}
+              onChange={onSfxVolumeChange}
+            />
+          </div>
         </footer>
       </div>
     </div>

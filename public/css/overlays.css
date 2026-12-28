@@ -644,6 +644,12 @@
   padding-top: 1rem;
 }
 
+.music-sfx-volume {
+  width: 100%;
+  max-width: 28rem;
+  margin: 0.75rem auto 0;
+}
+
 @media (min-width: 40rem) {
   .options-dialog {
     padding: 1.5rem;

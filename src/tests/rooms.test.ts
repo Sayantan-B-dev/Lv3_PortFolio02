@@ -368,6 +368,7 @@ describe("profile and media", () => {
       "sfx/cs2-walking-sfx.mp3",
       "sfx/fnaf-4-door-opening.mp3",
       "sfx/scifi-appearing-sfx.mp3",
+      "sfx/scifi-alarm.mp3",
       "sfx/pick-up.mp3",
       "sfx/petting_sound.mp3",
       "sfx/throw_sound.mp3",

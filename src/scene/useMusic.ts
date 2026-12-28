@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { MusicTrack } from "@/content/music";
 import { getMusicPlaybackUrl, preloadMusic } from "./assets";
 
-const DEFAULT_VOLUME = 0.52;
+export const DEFAULT_MUSIC_VOLUME = 0.05;
 const EMPTY_TRACK: MusicTrack = { title: "No music loaded", url: "" };
 
 export type MusicState = {
@@ -34,12 +34,12 @@ export function useMusic(
   const sourceRef = useRef("");
   const wantsPlay = useRef(true);
   const mutedRef = useRef(false);
-  const volumeRef = useRef(DEFAULT_VOLUME);
+  const volumeRef = useRef(DEFAULT_MUSIC_VOLUME);
   const nextRef = useRef<() => void>(() => {});
   const [index, setIndex] = useState(0);
   const [playing, setPlaying] = useState(false);
   const [muted, setMuted] = useState(false);
-  const [volume, setVolumeState] = useState(DEFAULT_VOLUME);
+  const [volume, setVolumeState] = useState(DEFAULT_MUSIC_VOLUME);
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState(0);
 
