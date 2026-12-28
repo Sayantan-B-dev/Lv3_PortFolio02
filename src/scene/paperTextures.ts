@@ -1,5 +1,6 @@
 import {
   CanvasTexture,
+  EquirectangularReflectionMapping,
   LinearFilter,
   RepeatWrapping,
   SRGBColorSpace,
@@ -260,6 +261,26 @@ export function signTexture(number: number, title: string, intro: string) {
   });
   const texture = finish(canvas);
   cache.set(key, texture);
+  return texture;
+}
+
+export function sculptureReflection() {
+  const cached = cache.get("sculpture-reflection");
+  if (cached) return cached;
+  const { canvas, context } = createCanvas(256, 128);
+  const sky = context.createLinearGradient(0, 0, 0, 128);
+  sky.addColorStop(0, "#779dc3");
+  sky.addColorStop(0.44, "#fff7df");
+  sky.addColorStop(0.51, "#293e37");
+  sky.addColorStop(1, "#bd9774");
+  context.fillStyle = sky;
+  context.fillRect(0, 0, 256, 128);
+  context.fillStyle = "#ffffff";
+  context.fillRect(38, 23, 11, 64);
+  context.fillRect(163, 35, 32, 42);
+  const texture = finish(canvas);
+  texture.mapping = EquirectangularReflectionMapping;
+  cache.set("sculpture-reflection", texture);
   return texture;
 }
 

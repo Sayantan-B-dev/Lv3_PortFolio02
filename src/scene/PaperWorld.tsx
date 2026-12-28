@@ -262,15 +262,18 @@ function Globe({ lowQuality }: { lowQuality: boolean }) {
 }
 
 function PaperStop({
+  wind,
   stop,
   focused,
   onOpen,
 }: {
+  wind: { value: number };
   stop: RoadStop;
   focused: boolean;
   onOpen: (id: RoomId) => void;
 }) {
   const [hovered, setHovered] = useState(false);
+  const sculpture = useRef<Group>(null);
   const signRef = useRef<Group>(null);
   const scaleRef = useRef(1);
   const camera = useThree((state) => state.camera);
@@ -300,6 +303,14 @@ function PaperStop({
     if (!sign) return;
 
     sign.quaternion.copy(camera.quaternion);
+    const model = sculpture.current;
+    if (model) {
+      const time = wind.value;
+      const phase = time * 1.45 + stop.index;
+      const rotating = ["home", "core", "playground"].includes(stop.id);
+      model.rotation.y = rotating ? time * (0.32 + stop.index * 0.04) : 0.24 * Math.sin(phase);
+      model.position.y = 0.5 + (rotating ? 0.13 : 0.05) * (1 + Math.sin(phase));
+    }
     const target = focused ? 1.06 : hovered ? 1.03 : 1;
     scaleRef.current = MathUtils.damp(
       scaleRef.current,
@@ -336,7 +347,7 @@ function PaperStop({
           <meshBasicMaterial map={softDisc()} color="#302619" transparent
             opacity={0.55} depthWrite={false} />
         </mesh>
-        <group position={[0, 0.44, 0]}>
+        <group ref={sculpture} position={[0, 0.5, 0]}>
           <StopSculpture id={stop.id} />
         </group>
 
@@ -586,32 +597,57 @@ function Clouds({ paused }: { paused: boolean }) {
   );
 }
 
-function Dust({ paused }: { paused: boolean }) {
-  const cloud = useRef<Points>(null);
-  const positions = useMemo(() => Float32Array.from(
-    { length: 180 * 3 }, () => (Math.random() - 0.5) * 22,
-  ), []);
-  const anchor = useMemo(() => new Vector3(), []);
-  const reduced = useMemo(() => window.matchMedia("(prefers-reduced-motion: reduce)"), []);
-  useFrame(({ camera }, delta) => {
-    const points = cloud.current;
-    if (!points) return;
-    if (!paused && !reduced.matches) {
-      points.rotation.y += Math.min(delta, 0.05) * 0.009;
+function Wind({ wind, lowQuality }: { wind: { value: number }; lowQuality: boolean }) {
+  const stream = useRef<Group>(null);
+  const { dust, streaks } = useMemo(() => {
+    const dust: number[] = [];
+    const streaks: number[] = [];
+    const count = lowQuality ? 360 : 960;
+    for (let i = 0; i < count; i++) {
+      const angle = Math.random() * Math.PI * 2;
+      const latitude = ROAD_LATITUDE + (Math.random() - 0.5) * 0.32;
+      const radius = GLOBE_RADIUS + 0.55 + Math.random() * 4;
+      const start = new Vector3().setFromSphericalCoords(radius, Math.PI / 2 - latitude, angle);
+      dust.push(start.x, start.y, start.z);
+      if (i % 12 !== 0) continue;
+      const length = 0.65 + Math.random() * 1.8;
+      for (let segment = 0; segment <= 8; segment++) {
+        const t = segment / 8;
+        const point = new Vector3().setFromSphericalCoords(
+          radius + 0.1 * Math.sin(t * 5 + i),
+          Math.PI / 2 - latitude + 0.003 * Math.sin(t * 4),
+          angle - t * length / radius,
+        );
+        if (segment > 0) streaks.push(start.x, start.y, start.z, point.x, point.y, point.z);
+        start.copy(point);
+      }
     }
-    if (anchor.distanceToSquared(camera.position) > 16) {
-      anchor.copy(camera.position);
-      points.position.copy(anchor);
-    }
+    return { dust: new Float32Array(dust), streaks: new Float32Array(streaks) };
+  }, [lowQuality]);
+
+  useFrame(() => {
+    if (!stream.current) return;
+    const time = wind.value;
+    stream.current.rotation.y = -time * 0.105 - 0.025 * Math.sin(time * 1.6);
+    stream.current.position.y = 0.14 * Math.sin(time * 1.4);
   });
+
   return (
-    <points ref={cloud}>
-      <bufferGeometry>
-        <bufferAttribute attach="attributes-position" args={[positions, 3]} />
-      </bufferGeometry>
-      <pointsMaterial map={softDisc()} color="#ffe9bb" size={0.055}
-        transparent opacity={0.44} depthWrite={false} />
-    </points>
+    <group ref={stream}>
+      <points>
+        <bufferGeometry>
+          <bufferAttribute attach="attributes-position" args={[dust, 3]} />
+        </bufferGeometry>
+        <pointsMaterial map={softDisc()} color="#ffedbc" size={0.07}
+          transparent opacity={0.65} depthWrite={false} />
+      </points>
+      <lineSegments>
+        <bufferGeometry>
+          <bufferAttribute attach="attributes-position" args={[streaks, 3]} />
+        </bufferGeometry>
+        <lineBasicMaterial color="#fff6dc" transparent opacity={0.24} depthWrite={false} />
+      </lineSegments>
+    </group>
   );
 }
 
@@ -664,6 +700,11 @@ export function PaperWorld({
   paused,
   sky,
 }: PaperWorldProps) {
+  const wind = useMemo(() => ({ value: 0 }), []);
+  const motion = useMemo(() => window.matchMedia("(prefers-reduced-motion: reduce)"), []);
+  useFrame((_, delta) => {
+    if (!paused && !motion.matches) wind.value += Math.min(delta, 0.05);
+  }, -1);
   return (
     <>
       <color attach="background" args={["#8fc3e8"]} />
@@ -681,11 +722,12 @@ export function PaperWorld({
         intensity={0.55}
       />
 
+      <directionalLight position={[-24, 45, 52]} color="#fff7e2" intensity={0.45} />
       <Sky sky={sky} />
       <Globe lowQuality={lowQuality} />
-      {!lowQuality && <Dust paused={paused} />}
+      <Wind wind={wind} lowQuality={lowQuality} />
       <Roadside />
-      <PaperProps />
+      <PaperProps wind={wind} />
       <RoadCats />
       <Sun />
       <Clouds paused={paused} />
@@ -693,6 +735,7 @@ export function PaperWorld({
       {ROAD_STOPS.map((stop) => (
         <PaperStop
           key={stop.id}
+          wind={wind}
           stop={stop}
           focused={focusedStopId === stop.id}
           onOpen={onOpenStop}

@@ -92,3 +92,6 @@ Black-and-white hand-cut paper-art portfolio: endless looping road around a glob
 ## 2026-12-28 Road and checkpoints
 - Replaced traffic and generic boards with planted verges, seven sculptures, compact labels and forward chevrons. Sprint blur skips Low and reduced motion.
 - TypeScript and HTTP 200 passed. 32 tests passed, three legacy model checks failed. Browser preview unavailable.
+
+## Wind and reflective stops
+- Added counterflow dust, wind lines, shader tree sway and animated metallic sculptures. TypeScript and HTTP 200 passed. Same three legacy asset failures. Browser unavailable.

@@ -67,7 +67,9 @@ function Bird({
  * landmarks on the far skyline. Files arrive lightest first, so the road never
  * waits behind a 12 MB skyline.
  */
-function City() {
+type WindProps = { wind: { value: number } };
+
+function City({ wind }: WindProps) {
   const [pieces, setPieces] = useState<
     Partial<Record<CityLayer, CityPiece[]>>
   >({});
@@ -101,12 +103,40 @@ function City() {
     for (const layer of CITY_LOAD_ORDER) {
       const loaded = pieces[layer];
       if (!loaded) continue;
-      created.push(...buildCityLayer(layer, loaded));
+      const meshes = buildCityLayer(layer, loaded);
+      if (layer !== "city") {
+        for (const mesh of meshes) {
+          if (Array.isArray(mesh.material)) continue;
+          const foliage = mesh.material.clone();
+          foliage.onBeforeCompile = (shader) => {
+            shader.uniforms.windTime = wind;
+            shader.vertexShader = "uniform float windTime;\n" + shader.vertexShader.replace(
+              "#include <project_vertex>",
+              `
+              vec3 root = instanceMatrix[3].xyz;
+              vec3 breeze = normalize(vec3(-root.z, 0., root.x));
+              float phase = windTime * 1.8 + dot(root, vec3(.31, .13, .24));
+              float sway = .034 * sin(phase) + .014 * sin(phase * 1.73);
+              float flutter = .009 * sin(windTime * 6. + dot(position, vec3(4., 7., 3.)));
+              vec3 localWind = breeze * mat3(instanceMatrix);
+              transformed += normalize(localWind) * max(position.y, 0.) * (.04 + sway + flutter);
+              #include <project_vertex>
+              `,
+            );
+          };
+          mesh.material = foliage;
+          mesh.userData.windMaterial = foliage;
+        }
+      }
+      created.push(...meshes);
     }
     return created;
-  }, [pieces]);
+  }, [pieces, wind]);
 
-  useEffect(() => () => disposeCityLayer(meshes), [meshes]);
+  useEffect(() => () => {
+    for (const mesh of meshes) mesh.userData.windMaterial?.dispose();
+    disposeCityLayer(meshes);
+  }, [meshes]);
 
   return (
     <group>
@@ -117,7 +147,7 @@ function City() {
   );
 }
 
-export function PaperProps() {
+export function PaperProps({ wind }: WindProps) {
   const birds = useMemo(
     () =>
       Array.from({ length: 10 }, (_, index) => ({
@@ -131,7 +161,7 @@ export function PaperProps() {
 
   return (
     <group>
-      <City />
+      <City wind={wind} />
       {birds.map((bird, index) => (
         <Bird key={`bird-${index}`} {...bird} />
       ))}
