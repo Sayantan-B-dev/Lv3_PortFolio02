@@ -13,7 +13,12 @@ import {
   type Object3D,
 } from "three";
 import { ROOM_ORDER, START_ROOM, type RoomId } from "@/content/rooms";
-import { MODELS, ROAD_TEXTURE_URL, getModelUrlForTier } from "@/content/models";
+import {
+  CITY_MODELS,
+  MODELS,
+  ROAD_TEXTURE_URL,
+  getModelUrlForTier,
+} from "@/content/models";
 import {
   mergeModelByMaterial,
   prepareModel,
@@ -103,6 +108,10 @@ export function getAssetTier(): AssetTier {
 function detectTier(): AssetTier {
   if (typeof window === "undefined") return "high";
 
+  const memory = (navigator as Navigator & { deviceMemory?: number })
+    .deviceMemory;
+  const cores = navigator.hardwareConcurrency ?? 4;
+  const coarse = window.matchMedia?.("(pointer: coarse)").matches ?? false;
   const connection = (
     navigator as Navigator & {
       connection?: { saveData?: boolean; effectiveType?: string };
@@ -111,7 +120,11 @@ function detectTier(): AssetTier {
 
   if (connection?.saveData) return "low";
   if (/^(slow-)?2g$|^3g$/.test(connection?.effectiveType ?? "")) return "low";
-  if (window.matchMedia?.("(pointer: coarse)").matches) return "low";
+  if (memory !== undefined && memory <= 4) return "low";
+  if (
+    cores <= 4 ||
+    (coarse && memory === undefined && cores <= 6)
+  ) return "low";
 
   return "high";
 }
@@ -249,9 +262,9 @@ async function runLimited(tasks: (() => Promise<void>)[], limit: number) {
 }
 
 /**
- * The paper world only needs the display font for the signs. Everything else
- * is procedural (the profile shows a photo), so the intro waits on one step
- * instead of the old room index.
+ * Load the assets used by the active road scene before mounting WebGL. Parsing
+ * models one at a time keeps peak decode memory modest while avoiding scenery
+ * popping in after the intro.
  */
 export function preloadWorld(): Promise<void> {
   if (worldPromise) return worldPromise;
@@ -272,14 +285,23 @@ export function preloadWorld(): Promise<void> {
 }
 
 async function runWorldPreload() {
-  const total = 2;
+  const low = getAssetTier() === "low";
+  const models = [
+    CITY_MODELS.trees,
+    CITY_MODELS.building,
+    CITY_MODELS.skyline,
+    ...(!low ? [CITY_MODELS.oldTree, CITY_MODELS.maple] : []),
+    MODELS.limcaCat,
+    MODELS.catBox,
+  ];
+  const total = models.length + 2;
   let completed = 0;
 
   publishWorld({
     count: total,
     completed: 0,
     percent: 0,
-    current: "Display font",
+    current: "Preparing scene",
     failed: failedCount,
   });
 
@@ -289,6 +311,7 @@ async function runWorldPreload() {
       completed,
       percent: Math.round((completed / total) * 100),
       current,
+      failed: failedCount,
     });
   };
 
@@ -297,10 +320,16 @@ async function runWorldPreload() {
       ? document.fonts.ready
       : Promise.resolve()
   );
-  step("Road surface");
+  step("Display font");
 
   await ensureWorldImage(ROAD_TEXTURE_URL);
-  step("");
+  step("Road surface");
+
+  for (const url of models) {
+    await ensureWorldModel(url);
+    const name = url.split("/").pop()?.replace(/[-_]/g, " ") ?? "Scene model";
+    step(name.replace(/\.glb$/i, ""));
+  }
 
   publishWorld({
     ready: true,

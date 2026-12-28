@@ -83,11 +83,13 @@ function detectQuality(): QualityLevel {
   const cores = navigator.hardwareConcurrency ?? 4;
   const coarse = window.matchMedia("(pointer: coarse)").matches;
 
-  if (!coarse && (memory ?? 6) >= 4 && cores > 4 && !isSoftwareRenderer()) {
-    return "balanced";
+  if (isSoftwareRenderer() || (memory ?? (coarse ? 4 : 6)) <= 4 || cores <= 4) {
+    return "low";
   }
 
-  return "low";
+  if (!coarse && (memory ?? 6) >= 8 && cores >= 8) return "high";
+
+  return "balanced";
 }
 
 type WebGLProbe = {

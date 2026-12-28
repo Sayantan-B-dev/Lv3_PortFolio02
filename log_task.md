@@ -109,3 +109,11 @@ Black-and-white hand-cut paper-art portfolio: endless looping road around a glob
 - All 35 project tests, TypeScript and Git whitespace checks passed. The local preview returned HTTP 200.
 - Local simulations covered 35 checkpoint focus cases, mounted shader values and pickup, petting and landing for both cat models. Browser visuals and integrated-GPU performance remain unverified because the browser host was unavailable.
 - Commits in order were `f55fa9d` (atmosphere), `7463a8f` (road and sculptures), `27e0182` (wind and reflections), `e822760` (room assets) and `af91147` (interactions and day/night scene).
+
+## 2026-12-28 | Initial scene loading and device quality
+
+- [*] Expanded the road intro gate to wait for the road texture, display font, city buildings/trees, and both cat models before WebGL mounts; model decoding is sequential to limit peak memory.
+- [*] Low tier devices skip the two heaviest tree models; tier selection now uses memory, CPU count, data saver and connection speed rather than treating every touch device as low tier.
+- [*] Automatic renderer quality now selects low, balanced or high based on hardware resources and software rendering.
+- [*] `npm.cmd run test`: all 35 tests passed; `npx.cmd tsc --noEmit` passed; `git diff --check` passed.
+- [ ] Commit this loading and quality pass as one header-only commit.
