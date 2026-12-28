@@ -20,8 +20,10 @@ import {
   ROAD_LATITUDE,
   ROAD_STOPS,
   STOP_CLEAR_ANGLE,
+  stopLatitude,
   surfaceBasis,
   surfacePoint,
+  wrapAngle,
 } from "@/content/road";
 import { ensureWorldModel, getModelScene } from "./assets";
 
@@ -37,15 +39,13 @@ export type CityLayer =
   | "maple"
   | "oldTree"
   | "bush-1"
-  | "bush-2"
-  | "bush-3";
+  | "bush-2";
 
 /** Trees and hedges line the road; buildings and larger trees sit behind them. */
 export const CITY_LOAD_ORDER: readonly CityLayer[] = [
   "trees",
   "bush-1",
   "bush-2",
-  "bush-3",
   "city",
   "oldTree",
   "maple",
@@ -167,24 +167,45 @@ type LayerSpec = {
 
 type TreeLayer = Exclude<CityLayer, "city">;
 
-const BUSH_SLOT_COUNT = 36;
+const BUSH_SLOT_COUNT = 256;
+const HEDGE_OFFSET = 6.55;
+const HEDGE_STATION_HALF_SPAN = 8.3;
+const HEDGE_STATION_DEPTH = 4.2;
 
 function bushRow(variant: number): RowSpec {
   return {
-    offset: 6.4,
+    offset: HEDGE_OFFSET,
     count: BUSH_SLOT_COUNT,
-    fit: "height",
-    target: 2.25,
-    spread: 0.16,
-    phase: 1.25,
+    fit: "width",
+    target: 2,
+    spread: 0.025,
+    phase: 0.5,
     jitter: 0,
     turn: "random",
-    stopClearance: STOP_CLEAR_ANGLE,
+    stopClearance: 0,
     sink: 0.65,
     keep: (index) =>
-      Math.floor(index / (BUSH_SLOT_COUNT / 3)) === variant,
+      Math.floor(index / (BUSH_SLOT_COUNT / 2)) === variant,
     seed: 71 + variant,
   };
+}
+
+function hedgeOffsetAt(angle: number, side: 1 | -1) {
+  let nearestDistance = Number.POSITIVE_INFINITY;
+  for (const stop of ROAD_STOPS) {
+    if (stop.side !== side) continue;
+    nearestDistance = Math.min(
+      nearestDistance,
+      Math.abs(wrapAngle(angle - stop.angle)) *
+        GLOBE_RADIUS *
+        Math.cos(stopLatitude(stop)),
+    );
+  }
+
+  if (nearestDistance >= HEDGE_STATION_HALF_SPAN) return HEDGE_OFFSET;
+  const progress = nearestDistance / HEDGE_STATION_HALF_SPAN;
+  const curve = (1 + Math.cos(progress * Math.PI)) * 0.5;
+  return HEDGE_OFFSET + HEDGE_STATION_DEPTH * curve;
 }
 
 const LAYERS: Record<TreeLayer, LayerSpec> = {
@@ -261,11 +282,6 @@ const LAYERS: Record<TreeLayer, LayerSpec> = {
     url: CITY_MODELS.bushes[1],
     pick: (scene) => [scene],
     rows: [bushRow(1)],
-  },
-  "bush-3": {
-    url: CITY_MODELS.bushes[2],
-    pick: (scene) => [scene],
-    rows: [bushRow(2)],
   },
 };
 
@@ -902,14 +918,16 @@ function buildRow(
         ((index + (row.phase ?? 0.5) + random() * (row.jitter ?? 0.5)) /
           row.count) *
           TURN;
-      if (isNearStopZone(angle, side, row.stopClearance)) continue;
+      const hedge = layer === "bush-1" || layer === "bush-2";
+      if (!hedge && isNearStopZone(angle, side, row.stopClearance)) continue;
 
       const pieceIndex =
         (index + (side === 1 ? 0 : row.count)) % pieces.length;
       const piece = pieces[pieceIndex];
       if (!piece) continue;
 
-      const latitude = ROAD_LATITUDE - (side * row.offset) / GLOBE_RADIUS;
+      const offset = hedge ? hedgeOffsetAt(angle, side) : row.offset;
+      const latitude = ROAD_LATITUDE - (side * offset) / GLOBE_RADIUS;
       const { up } = surfaceBasis(angle, latitude);
       const point = surfacePoint(angle, latitude);
       const position = new Vector3(...point).addScaledVector(

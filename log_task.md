@@ -125,4 +125,11 @@ Black-and-white hand-cut paper-art portfolio: endless looping road around a glob
 - [*] Increased building sink into the globe and placed bushes at a 0.65 m ground sink.
 - [*] All 35 project tests and `npx.cmd tsc --noEmit` passed; `npm.cmd run build` completed with a static prerender. The portrait was emitted as `.next/static/media/me.09avaf3h15d4s.webp`.
 - [*] Rechecked tests, typecheck and `git diff --check` after the final placement adjustment.
-- [ ] Commit this feature and its three bush models together.
+- [*] Committed as `18db845`; the third bush asset is removed in the hedge update below.
+
+## 2026-12-28 | Continuous hedge around stations
+
+- [*] Replaced the three-model thirds with a dense hedge: `bush.glb` and `stylized_bush.glb` each cover half the loop on both road sides.
+- [*] Removed `stylized_bush_v1.glb` from disk and the model list. Station-side hedge paths bend around the back of each circular base, keeping the front open; the opposite side stays continuous.
+- [*] All 35 tests, TypeScript and `git diff --check` passed. A live visual check was blocked because the browser host is unavailable.
+- [ ] Commit hedge spacing, station bends, removed model and reference image together.

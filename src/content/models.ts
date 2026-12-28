@@ -35,7 +35,6 @@ export const CITY_MODELS = {
   bushes: [
     "/models/bush.glb",
     "/models/stylized_bush.glb",
-    "/models/stylized_bush_v1.glb",
   ],
 } as const;
 
