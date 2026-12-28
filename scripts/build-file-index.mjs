@@ -24,7 +24,7 @@ const entries = [
   ["model", "shared", "both", "/models/cake-table.glb", "Round table"],
   ["image", "shared", "both", "/wall-textures/room1.jpg", "Plaster wall"],
   ["image", "shared", "both", "/wall-textures/room3.jpg", "Cinema pillar plaster"],
-  ["image", "shared", "both", "/profile/me.webp", "Profile photo"],
+  ["image", "shared", "both", "/images/high_upper_body.jpeg", "Profile photo"],
 
   ["model", "home", "both", "/models/cat-box.glb", "Cat box"],
   ["model", "home", "both", "/models/limca-cat.glb", "Limca cat"],

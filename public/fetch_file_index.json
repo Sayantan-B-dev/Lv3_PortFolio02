@@ -1,6 +1,6 @@
 {
   "version": 5,
-  "generatedAt": "2026-12-28T07:50:43.051Z",
+  "generatedAt": "2026-12-28T20:26:03.739Z",
   "totalFiles": 37,
   "files": [
     {
@@ -225,6 +225,16 @@
     },
     {
       "index": 22,
+      "type": "image",
+      "scope": "shared",
+      "tier": "both",
+      "url": "/images/high_upper_body.jpeg",
+      "niceName": "Profile photo",
+      "size": 117902,
+      "sizeLabel": "118 KB"
+    },
+    {
+      "index": 23,
       "type": "model",
       "scope": "shared",
       "tier": "low",
@@ -234,7 +244,7 @@
       "sizeLabel": "117 KB"
     },
     {
-      "index": 23,
+      "index": 24,
       "type": "video",
       "scope": "playground",
       "tier": "both",
@@ -242,16 +252,6 @@
       "niceName": "Playground loop 3",
       "size": 100327,
       "sizeLabel": "100 KB"
-    },
-    {
-      "index": 24,
-      "type": "image",
-      "scope": "shared",
-      "tier": "both",
-      "url": "/profile/me.webp",
-      "niceName": "Profile photo",
-      "size": 73536,
-      "sizeLabel": "74 KB"
     },
     {
       "index": 25,

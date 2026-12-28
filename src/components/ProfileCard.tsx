@@ -2,8 +2,9 @@
 
 import { useEffect, useState } from "react";
 import { CONTENT } from "@/content/config";
+import { LINKS } from "@/content/portfolio";
 
-const PROFILE_PHOTO = "/profile/me.webp";
+const PROFILE_PHOTO = LINKS.photo;
 
 /**
  * The profile picture. It replaces the old rotating 3D preview, so the card
