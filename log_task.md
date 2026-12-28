@@ -146,4 +146,31 @@ Black-and-white hand-cut paper-art portfolio: endless looping road around a glob
 - [*] Cat sounds play only for successful actions. The station uses its sci-fi sound; links use `interact.mp3`; normal UI controls use `clicksoundeffect.mp3`.
 - [*] Added all eight active SFX to the initial loading progress and removed unused audio files.
 - [*] All 35 project tests, TypeScript and `git diff --check` passed.
-- [ ] Commit SFX wiring and cleanup.
+- [*] Committed as `f911d12` with a header-only message.
+
+## 2026-12-29 | Site metadata and icons
+
+- [*] Updated site metadata and replaced the app/PWA icons with the supplied favicon set; removed the outdated maskable icon.
+- [*] Committed as `bf9a42a` with a header-only message.
+
+## 2026-12-29 | Sound controls and checkpoint alarm
+
+- [*] Added a menu slider for all SFX, persisted its setting, set its default to 30%, and set default root music volume to 5%.
+- [*] Added `scifi-alarm.mp3` for active checkpoint focus, with a soft fade in/out and 10% volume at the default SFX setting.
+- [*] Committed as `23e2fb2` with a header-only message.
+
+## 2026-12-29 | Music playlist filenames
+
+- [*] Renamed the six public music tracks to `music1.mp3` through `music6.mp3`; the folder-based playlist picks up the new paths and order automatically.
+- [*] Committed as `4ad3a38` with a header-only message.
+
+## 2026-12-29 | Cat pickup interaction
+
+- [*] Clicking a nearby, directly viewed cat picks it up using the same check as E. Left click pets a held cat; the pickup prompt is smaller.
+- [*] Committed as `b30434d` with a header-only message.
+
+## 2026-12-29 | Profile portrait
+
+- [*] Switched the menu and profile card portrait to `public/images/high_upper_body.jpeg` and refreshed the asset index.
+- [*] Committed as `2b3be61` with a header-only message.
+- [*] All 35 tests, TypeScript and `git diff --check` passed.
