@@ -40,6 +40,8 @@ import { CityLife } from "./CityLife";
 import { PaperProps } from "./PaperProps";
 import { RoadCats } from "./RoadCats";
 import {
+  asphaltDetail,
+  softDisc,
   cloudTexture,
   globeTexture,
   introTexture,
@@ -100,7 +102,12 @@ function buildBand(
   return geometry;
 }
 
-function Globe() {
+function Globe({ lowQuality }: { lowQuality: boolean }) {
+  const detail = useMemo(() => lowQuality ? null : asphaltDetail(), [lowQuality]);
+  useEffect(() => () => {
+    detail?.normalMap.dispose();
+    detail?.roughnessMap.dispose();
+  }, [detail]);
   const [asphalt, setAsphalt] = useState<Texture | null>(null);
   const sphere = useMemo(
     () => new SphereGeometry(GLOBE_RADIUS, 128, 96),
@@ -173,11 +180,12 @@ function Globe() {
     () =>
       new MeshStandardMaterial({
         map: asphalt ?? roadTexture(),
-        roughness: 0.98,
+        ...detail,
+        roughness: detail ? 0.88 : 0.98,
         metalness: 0,
         side: DoubleSide,
       }),
-    [asphalt],
+    [asphalt, detail],
   );
 
   // The road tile comes from the downloaded road pack. Until it arrives the
@@ -506,6 +514,15 @@ function Sky({ sky }: { sky: SpaceId }) {
     if (!model) return null;
     model.position.y -= SKY_SIZE / 2;
     clearPointsInsideGlobe(model as Group);
+    model.traverse((node) => {
+      const material = (node as Points).material;
+      if (!material) return;
+      for (const item of Array.isArray(material) ? material : [material]) {
+        if (!("fog" in item)) continue;
+        item.fog = false;
+        item.needsUpdate = true;
+      }
+    });
     return model;
   }, [ready, sky]);
 
@@ -611,6 +628,7 @@ function Clouds({ paused }: { paused: boolean }) {
           scale={[cloud.width, cloud.heightScale, 1]}
         >
           <spriteMaterial
+            fog={false}
             map={maps[cloud.variant]}
             transparent
             opacity={cloud.opacity}
@@ -620,6 +638,35 @@ function Clouds({ paused }: { paused: boolean }) {
         </sprite>
       ))}
     </group>
+  );
+}
+
+function Dust({ paused }: { paused: boolean }) {
+  const cloud = useRef<Points>(null);
+  const positions = useMemo(() => Float32Array.from(
+    { length: 180 * 3 }, () => (Math.random() - 0.5) * 22,
+  ), []);
+  const anchor = useMemo(() => new Vector3(), []);
+  const reduced = useMemo(() => window.matchMedia("(prefers-reduced-motion: reduce)"), []);
+  useFrame(({ camera }, delta) => {
+    const points = cloud.current;
+    if (!points) return;
+    if (!paused && !reduced.matches) {
+      points.rotation.y += Math.min(delta, 0.05) * 0.009;
+    }
+    if (anchor.distanceToSquared(camera.position) > 16) {
+      anchor.copy(camera.position);
+      points.position.copy(anchor);
+    }
+  });
+  return (
+    <points ref={cloud}>
+      <bufferGeometry>
+        <bufferAttribute attach="attributes-position" args={[positions, 3]} />
+      </bufferGeometry>
+      <pointsMaterial map={softDisc()} color="#ffe9bb" size={0.055}
+        transparent opacity={0.44} depthWrite={false} />
+    </points>
   );
 }
 
@@ -633,27 +680,32 @@ function Sun() {
 
   return (
     <group ref={group} position={[78, 58, -42]}>
+      <sprite scale={[58, 58, 1]}>
+        <spriteMaterial map={softDisc()} color="#ffcf83" transparent
+          opacity={0.36} depthWrite={false} fog={false} />
+      </sprite>
       <mesh position={[0, 0, -0.08]}>
         <circleGeometry args={[10.2, 64]} />
-        <meshBasicMaterial color="#ffd75e" />
+        <meshBasicMaterial fog={false} color="#ffd75e" />
       </mesh>
       <mesh>
         <circleGeometry args={[8.4, 64]} />
-        <meshBasicMaterial color="#fff4bd" />
+        <meshBasicMaterial fog={false} color="#fff4bd" />
       </mesh>
       <mesh position={[0, 0, 0.02]}>
         <ringGeometry args={[5.2, 5.7, 64]} />
-        <meshBasicMaterial color="#ffb347" side={DoubleSide} />
+        <meshBasicMaterial fog={false} color="#ffb347" side={DoubleSide} />
       </mesh>
       <mesh position={[0, 0, 0.03]}>
         <ringGeometry args={[3.1, 3.4, 64]} />
-        <meshBasicMaterial color="#ffd75e" side={DoubleSide} />
+        <meshBasicMaterial fog={false} color="#ffd75e" side={DoubleSide} />
       </mesh>
     </group>
   );
 }
 
 type PaperWorldProps = {
+  lowQuality: boolean;
   focusedStopId: RoomId | null;
   onOpenStop: (id: RoomId) => void;
   paused: boolean;
@@ -661,6 +713,7 @@ type PaperWorldProps = {
 };
 
 export function PaperWorld({
+  lowQuality,
   focusedStopId,
   onOpenStop,
   paused,
@@ -669,10 +722,11 @@ export function PaperWorld({
   return (
     <>
       <color attach="background" args={["#8fc3e8"]} />
+      <fogExp2 attach="fog" args={["#c4d3df", 0.021]} />
       <hemisphereLight args={["#cfe9ff", "#5b8c4a", 1.05]} />
-      <ambientLight color="#fff3dc" intensity={0.5} />
+      <ambientLight color="#fff3dc" intensity={0.28} />
       <directionalLight
-        position={[52, 84, 36]}
+        position={[78, 58, -42]}
         color="#fff1c9"
         intensity={2.1}
       />
@@ -683,7 +737,8 @@ export function PaperWorld({
       />
 
       <Sky sky={sky} />
-      <Globe />
+      <Globe lowQuality={lowQuality} />
+      {!lowQuality && <Dust paused={paused} />}
       <PaperProps />
       <CityLife paused={paused} />
       <RoadCats />

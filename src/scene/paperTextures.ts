@@ -393,6 +393,52 @@ export function introTexture(text: string) {
 }
 
 /** Soft billboard cloud, built from overlapping radial puffs. */
+export function softDisc() {
+  const cached = cache.get("disc");
+  if (cached) return cached;
+  const { canvas, context } = createCanvas(64, 64);
+  const gradient = context.createRadialGradient(32, 32, 0, 32, 32, 32);
+  gradient.addColorStop(0, "#fff");
+  gradient.addColorStop(0.55, "rgba(255,255,255,0.65)");
+  gradient.addColorStop(1, "rgba(255,255,255,0)");
+  context.fillStyle = gradient;
+  context.fillRect(0, 0, 64, 64);
+  const texture = finish(canvas);
+  cache.set("disc", texture);
+  return texture;
+}
+
+export function asphaltDetail() {
+  const size = 128;
+  const random = seeded(173);
+  const heights = Float32Array.from({ length: size * size }, random);
+  const height = (x: number, y: number) =>
+    heights[((y + size) % size) * size + (x + size) % size];
+  const normal = createCanvas(size, size);
+  const roughness = createCanvas(size, size);
+  const normals = normal.context.createImageData(size, size);
+  const roughnesses = roughness.context.createImageData(size, size);
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      const offset = (y * size + x) * 4;
+      const dx = (height(x - 1, y) - height(x + 1, y)) * 0.32;
+      const dy = (height(x, y + 1) - height(x, y - 1)) * 0.32;
+      const scale = 127 / Math.hypot(dx, dy, 1);
+      normals.data.set([128 + dx * scale, 128 + dy * scale, 128 + scale, 255], offset);
+      roughnesses.data.set([255, 180 + height(x, y) * 75, 255, 255], offset);
+    }
+  }
+  normal.context.putImageData(normals, 0, 0);
+  roughness.context.putImageData(roughnesses, 0, 0);
+  const normalMap = new CanvasTexture(normal.canvas);
+  const roughnessMap = new CanvasTexture(roughness.canvas);
+  for (const map of [normalMap, roughnessMap]) {
+    map.wrapS = map.wrapT = RepeatWrapping;
+    map.repeat.set(4, 4);
+  }
+  return { normalMap, roughnessMap };
+}
+
 export function cloudTexture(variant: number) {
   const key = `cloud:${variant}`;
   const cached = cache.get(key);

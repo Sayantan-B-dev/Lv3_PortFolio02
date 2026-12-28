@@ -1,5 +1,6 @@
 "use client";
 
+import { softDisc } from "./paperTextures";
 import { useFrame } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
 import {
@@ -143,7 +144,8 @@ export function CityLife({ paused }: { paused: boolean }) {
   const legsRef = useRef<InstancedMesh>(null);
   const polesRef = useRef<InstancedMesh>(null);
   const fixturesRef = useRef<InstancedMesh>(null);
-  const spin = useRef(0);
+  const shadows = useRef<InstancedMesh>(null);
+  const reduced = useMemo(() => window.matchMedia("(prefers-reduced-motion: reduce)"), []);
 
   const cars = useMemo(createCars, []);
   const peds = useMemo(createPeds, []);
@@ -227,6 +229,8 @@ export function CityLife({ paused }: { paused: boolean }) {
       localMatrix: new Matrix4(),
       partMatrix: new Matrix4(),
       spinMatrix: new Matrix4(),
+      shadowCar: new Vector3(2.8, 5.2, 1),
+      shadowPed: new Vector3(0.95, 0.85, 1),
       position: new Vector3(),
       quaternion: new Quaternion(),
       yaw: new Quaternion(),
@@ -271,6 +275,7 @@ export function CityLife({ paused }: { paused: boolean }) {
     }
 
     const dynamic = [
+      shadows.current,
       bodiesRef.current,
       cabinsRef.current,
       wheelsRef.current,
@@ -338,24 +343,28 @@ export function CityLife({ paused }: { paused: boolean }) {
   };
 
   useFrame((_, delta) => {
-    const dt = paused ? 0 : Math.min(delta, 0.05);
+    const dt = paused || reduced.matches ? 0 : Math.min(delta, 0.05);
 
     const bodies = bodiesRef.current;
     const cabins = cabinsRef.current;
     const wheels = wheelsRef.current;
     if (bodies && cabins && wheels) {
-      spin.current += (CAR_SPEED * dt) / CAR_WHEEL_RADIUS;
-
       cars.forEach((car, index) => {
-        car.angle += (car.direction * car.speed * dt) / RING_RADIUS;
         const rootX = -car.direction * LANE_OFFSET;
         const latitude = ROAD_LATITUDE + rootX / GLOBE_RADIUS;
+        const laneRadius = ROAD_RADIUS * Math.cos(latitude);
+        car.angle += (car.direction * car.speed * dt) / laneRadius;
+        const spin = car.direction * car.angle * laneRadius / CAR_WHEEL_RADIUS;
         setRoot(
           car.angle,
           latitude,
           ROAD_RADIUS,
           car.direction === 1 ? 0 : Math.PI,
         );
+
+        temps.localMatrix.makeRotationX(-Math.PI / 2).scale(temps.shadowCar).setPosition(0, 0.012, 0);
+        temps.partMatrix.multiplyMatrices(temps.rootMatrix, temps.localMatrix);
+        shadows.current?.setMatrixAt(index, temps.partMatrix);
 
         temps.localMatrix.makeTranslation(0, 0.63, 0);
         temps.partMatrix.multiplyMatrices(temps.rootMatrix, temps.localMatrix);
@@ -374,7 +383,7 @@ export function CityLife({ paused }: { paused: boolean }) {
         wheelPositions.forEach(([x, y, z], wheelIndex) => {
           temps.localMatrix
             .makeTranslation(x, y, z)
-            .multiply(temps.spinMatrix.makeRotationX(spin.current));
+            .multiply(temps.spinMatrix.makeRotationX(spin));
           temps.partMatrix.multiplyMatrices(
             temps.rootMatrix,
             temps.localMatrix,
@@ -406,6 +415,10 @@ export function CityLife({ paused }: { paused: boolean }) {
           PAVEMENT_RADIUS + bob,
           ped.direction === 1 ? 0 : Math.PI,
         );
+
+        temps.localMatrix.makeRotationX(-Math.PI / 2).scale(temps.shadowPed).setPosition(0, 0.009 - bob, 0);
+        temps.partMatrix.multiplyMatrices(temps.rootMatrix, temps.localMatrix);
+        shadows.current?.setMatrixAt(cars.length + index, temps.partMatrix);
 
         temps.localMatrix.makeTranslation(0, 1.15, 0);
         temps.partMatrix.multiplyMatrices(temps.rootMatrix, temps.localMatrix);
@@ -446,11 +459,18 @@ export function CityLife({ paused }: { paused: boolean }) {
       heads.instanceMatrix.needsUpdate = true;
       arms.instanceMatrix.needsUpdate = true;
       legs.instanceMatrix.needsUpdate = true;
+      if (shadows.current) shadows.current.instanceMatrix.needsUpdate = true;
     }
   });
 
   return (
     <group>
+      <instancedMesh ref={shadows} args={[undefined, undefined, cars.length + peds.length]}
+        frustumCulled={false}>
+        <planeGeometry args={[1, 1]} />
+        <meshBasicMaterial map={softDisc()} color="#231b28" transparent
+          opacity={0.62} depthWrite={false} />
+      </instancedMesh>
       <instancedMesh
         ref={bodiesRef}
         args={[geometries.carBody, materials.carBody, cars.length]}

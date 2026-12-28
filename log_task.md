@@ -84,3 +84,7 @@ Black-and-white hand-cut paper-art portfolio: endless looping road around a glob
 - [*] `CityLife.tsx`: added instanced two-way cars with spinning wheels, articulated walking pedestrians, and pavement lamps.
 - [*] Soft drifting sprite clouds in `PaperWorld.tsx` using procedural `cloudTexture` in `paperTextures.ts`; city life pauses with the scene and respects reduced motion.
 - [*] Verified with `npx tsc --noEmit` and a headful Chrome orbit smoke test (no runtime errors). Stats at 1280x800 dev: about 151 draws, 685k triangles, 49 FPS. Lint/build not run per project rule.
+
+## 2026-12-28 Atmosphere
+- Added haze, sun glow, instanced contact shadows and lane-based wheel rotation. Low quality skips dust and asphalt detail.
+- TypeScript and preview HTTP 200 passed. 32 tests passed, three legacy room asset tests failed on missing models. Browser unavailable for visual and FPS checks.

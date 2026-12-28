@@ -37,7 +37,7 @@ import {
 
 export type QualityLevel = "low" | "balanced" | "high";
 
-/** Quality only trades resolution, antialiasing, and shader precision. */
+/** Low quality also skips fine surface detail and airborne dust. */
 const QUALITY_PROFILES: Record<
   QualityLevel,
   {
@@ -496,6 +496,7 @@ export default function SceneRoot({ musicTracks }: SceneRootProps) {
               >
                 <Warmup onWarm={handleSceneWarm} />
                 <PaperWorld
+                  lowQuality={quality === "low"}
                   focusedStopId={focusedStopId}
                   onOpenStop={openStop}
                   paused={paused}
